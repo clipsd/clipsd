@@ -1,4 +1,6 @@
 {
+  "notifications.config_broken": "The settings file was damaged",
+  "notifications.config_broken_sub": "Settings were reset to the defaults. The old file was kept next to it as config.json.broken",
   "notifications.empty": "No new notifications",
   "notifications.read_all": "Mark all as read",
   "notifications.title": "Notifications",

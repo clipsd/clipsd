@@ -12,6 +12,15 @@ import sys
 
 
 def quick_exit(rc=0):
+    # 1.36.4 (разбор кода В6): os._exit не ждёт рабочих потоков, их finally не выполняется. Запущенное распознавание
+    # (Tesseract, PowerShell) останавливается здесь, его временная папка с картинкой снимка убирается; новые процессы
+    # распознавания после этого не запускаются. Модуль не загружен: распознавания не было, останавливать нечего.
+    ocr = sys.modules.get("clipshot.ocr")
+    if ocr is not None:
+        try:
+            ocr.stop_children()
+        except Exception:   # noqa: BLE001 - выход не должен упасть
+            pass
     for stream in (sys.stdout, sys.stderr):
         try:
             stream.flush()

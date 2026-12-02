@@ -21,7 +21,7 @@
   "settings.email_bad": "Das sieht nicht nach einer E-Mail-Adresse aus: Sie muss die Form name@gmail.com haben.",
   "settings.email_checking": "E-Mail wird geprüft…",
   "settings.email_failed": "Hat nicht geklappt: {error}",
-  "settings.email_ok": "E-Mail akzeptiert. Klicken Sie unten auf „Speichern“: Das MyMemory-Limit steigt auf 50.000 Zeichen pro Tag.",
+  "settings.email_ok": "E-Mail akzeptiert. Klicken Sie unten auf „OK“ oder „Übernehmen“: Das MyMemory-Limit steigt auf 50.000 Zeichen pro Tag.",
   "settings.fmt_jpg": "JPEG (kleinere Datei)",
   "settings.fmt_png": "PNG (verlustfrei)",
   "settings.format": "Format:",

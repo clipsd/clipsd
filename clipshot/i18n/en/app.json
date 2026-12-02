@@ -39,7 +39,7 @@
   "app.preview_build": "Preview build",
   "app.record_hotkey": "Screen recording: press {hotkey}. After you log out and back in, the “Record video” button will open the screen recording window by itself.",
   "app.record_snipping": "Screen recording: open Snipping Tool and choose video recording",
-  "app.save_failed": "Could not save the screenshot: {path}",
+  "app.save_failed": "Could not save the screenshot: {path}. Choose another folder or check that this one is writable.",
   "app.saved": "Screenshot saved: {path}",
   "app.tray_click": "click the icon",
   "app.tray_tip": "ClipSD: capture an area ({hotkey})",
@@ -65,5 +65,6 @@
   "app.menu_sec_tools": "Tools",
   "app.menu_learn": "Learn",
   "app.menu_help": "Help",
-  "app.restored": "Reopened after the update: {n} screenshot(s)."
+  "app.restored": "Reopened after the update: {n} screenshot(s).",
+  "app.restored_session": "Unsaved work from last time reopened: {n} screenshot(s)."
 }

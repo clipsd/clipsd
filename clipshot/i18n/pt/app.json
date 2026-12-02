@@ -39,7 +39,7 @@
   "app.preview_build": "Versão de teste",
   "app.record_hotkey": "Gravação de tela: pressione {hotkey}. Depois de sair e entrar de novo na sessão, o botão “Gravar vídeo” abrirá sozinho a janela de gravação de tela.",
   "app.record_snipping": "Gravação de tela: abra a Ferramenta de Captura e escolha a gravação de vídeo",
-  "app.save_failed": "Não foi possível salvar a captura: {path}",
+  "app.save_failed": "Não foi possível salvar a captura: {path}. Escolha outra pasta ou verifique se é possível gravar nesta.",
   "app.saved": "Captura salva: {path}",
   "app.tray_click": "clique no ícone",
   "app.tray_tip": "ClipSD: capturar uma área ({hotkey})",
@@ -65,5 +65,6 @@
   "app.menu_sec_tools": "Ferramentas",
   "app.menu_learn": "Aprender",
   "app.menu_help": "Ajuda",
-  "app.restored": "Reabertas após a atualização: {n} captura(s)."
+  "app.restored": "Reabertas após a atualização: {n} captura(s).",
+  "app.restored_session": "Reaberto o que não foi salvo da última vez: {n} captura(s)."
 }

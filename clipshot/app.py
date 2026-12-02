@@ -90,6 +90,24 @@ DEFAULTS = {
 }
 
 
+def native_dialogs_env(environ=None, platform=None) -> bool:
+    """Окна «Сохранить» и «Открыть» системные, а не нарисованные Qt (слова владельца 02.12.2026: «не открывается мой
+    стандартный интерфейс сохранения»). В сборке Linux модуля оформления GTK нет (packaging/linux/build_linux.sh его
+    убирает вместе с библиотеками GTK), и без подсказки Qt берёт общее оформление со своим окном выбора файла. Оформление
+    xdgdesktopportal отдаёт выбор файла системе (xdg-desktop-portal: в GNOME, KDE и других своё привычное окно); если
+    службы портала нет, Qt сам возвращается к своему окну. Настройку человека (QT_QPA_PLATFORMTHEME уже задана) не
+    трогаем. True: переменная выставлена здесь."""
+    environ = os.environ if environ is None else environ
+    platform = sys.platform if platform is None else platform
+    if not platform.startswith("linux") or environ.get("QT_QPA_PLATFORMTHEME"):
+        return False
+    environ["QT_QPA_PLATFORMTHEME"] = "xdgdesktopportal"
+    if environ is os.environ:   # только для себя: программы, запущенные из ClipSD, переменную не получают
+        from . import sysenv
+        sysenv.OWN_ENV["QT_QPA_PLATFORMTHEME"] = "xdgdesktopportal"
+    return True
+
+
 def write_json_atomic(path, data) -> None:
     """Запись без риска обрезанного файла: временный файл, fsync, затем os.replace."""
     path = Path(path)
@@ -103,19 +121,45 @@ def write_json_atomic(path, data) -> None:
     os.replace(tmp, path)
 
 
+CONFIG_BROKEN = ""   # 1.36.4 (С5): имя отложенного испорченного файла настроек при этом запуске ("" если всё в порядке)
+
+
+def _set_aside_broken_config():
+    """Испорченный config.json: переименовать в config.json.broken-<дата> (первая же запись настроек его бы затёрла),
+    запомнить, чтобы сказать человеку. Возвращает None (дальше заводские настройки)."""
+    global CONFIG_BROKEN
+    import datetime
+    stamp = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    target = CONFIG_PATH.with_name(f"{CONFIG_PATH.name}.broken-{stamp}")
+    try:
+        os.replace(CONFIG_PATH, target)
+        CONFIG_BROKEN = target.name
+    except OSError:
+        CONFIG_BROKEN = CONFIG_PATH.name   # отложить не вышло: всё равно сказать, что настройки сброшены
+    print(f"Файл настроек испорчен, настройки сброшены на заводские; прежний файл: {target}")
+    return None
+
+
 def load_config(migrate: bool = False) -> dict:
     """migrate=True только при настоящем запуске программы: готовая сборка один раз копирует настройки 1.x."""
     if migrate:
         copied = paths.migrate_legacy(CONFIG_PATH.parent)
         if copied:
             print(f"Настройки ClipSD 1.x скопированы в {CONFIG_PATH.parent}: {', '.join(copied)}")
+    global CONFIG_BROKEN
+    CONFIG_BROKEN = ""
     config = dict(DEFAULTS)
     raw = None
     try:
         raw = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+        if not isinstance(raw, dict):
+            raw = _set_aside_broken_config()   # null, число, список (сбой синхронизации): раньше TypeError, запуск падал
+    except OSError:
+        pass   # файла нет (первый запуск) или его нельзя прочитать: заводские настройки
+    except ValueError:
+        raw = _set_aside_broken_config()
+    if isinstance(raw, dict):
         config.update(raw)
-    except (OSError, ValueError):
-        pass
     from .language import config_choice
     config["language"] = config_choice(raw, CONFIG_PATH.exists(), CONFIG_PATH.parent)   # 1.x без поля: по-русски
     if isinstance(raw, dict) and "language" not in raw:
@@ -266,6 +310,8 @@ class Clipshot(QObject):
         self.config = load_config(migrate=migrate)
         from . import notifications   # колокольчик пишет в эти настройки и до первого редактора (лимит перевода)
         notifications.register(self)
+        if CONFIG_BROKEN:
+            notifications.post("config_broken", self.config)   # 1.36.4 (С5): настройки сброшены, сказать человеку
         from . import i18n
         if i18n.choice() != self.config["language"]:
             # настройки 1.x скопированы только что (migrate): язык из них, а не тот, что взят до копирования
@@ -295,6 +341,12 @@ class Clipshot(QObject):
             pass
         self.command_received.connect(self.handle_command)
         self.hotkey_failed.connect(self._show_hotkey_error)
+        # 1.36.4 (В3): конец сеанса и выключение. DirectConnection: записать до того, как система остановит процесс
+        try:
+            qapp.commitDataRequest.connect(self._on_commit_data, Qt.ConnectionType.DirectConnection)
+            qapp.aboutToQuit.connect(self._on_about_to_quit, Qt.ConnectionType.DirectConnection)
+        except (AttributeError, TypeError):
+            pass
 
     # --- запуск --------------------------------------------------------------
 
@@ -328,10 +380,13 @@ class Clipshot(QObject):
             print("Имя org.gnome.Screenshot занято или не GNOME: снимки пойдут через портал")
         self._setup_tray()
         self._setup_hotkeys()
+        if CONFIG_BROKEN:
+            QTimer.singleShot(2500, self.config_broken_notice)   # значок в трее уже есть
         from . import updater
         updater.start(self)   # итог прошлой попытки, метка запуска, проверка раз в 6 часов
         self._start_rating()
         QTimer.singleShot(1800, self.restore_after_restart)
+        QTimer.singleShot(60_000, self.startup_cleanup)   # 1.36.4 (В6, С11): остатки прошлых запусков
         if os.name == "nt":
             try:
                 from . import win_hdr
@@ -470,6 +525,11 @@ class Clipshot(QObject):
         except Exception as exc:   # noqa: BLE001 — выход не должен упасть из-за записи настроек
             print(f"Не удалось записать настройки при выходе: {exc}")
         try:
+            from . import grab
+            grab.remove_private_dir()   # 1.36.4 (В6): atexit после os._exit не срабатывает, папка снимков оставалась
+        except Exception as exc:   # noqa: BLE001
+            print(f"Временная папка снимков не убрана: {exc}")
+        try:
             from . import phone_ui
             phone_ui.stop_all()   # приём фото с телефона закрывается вместе с программой
         except Exception as exc:   # noqa: BLE001
@@ -480,6 +540,16 @@ class Clipshot(QObject):
             current = self._socket_stat()
             if current is None or current == getattr(self, "_socket_id", None):
                 self.server.close()
+
+    def startup_cleanup(self) -> int:
+        """Остатки прошлых запусков старше часа: снимки распознавания, недокачанное и недораспакованное обновление."""
+        from . import uborka
+        upd = getattr(self, "_updater", None)
+        try:
+            return uborka.run(updater_busy=bool(getattr(upd, "busy", False)))
+        except Exception as exc:   # noqa: BLE001 - уборка не должна мешать работе
+            print(f"Уборка при запуске не удалась: {exc}")
+            return 0
 
     def _socket_stat(self):
         """(устройство, inode) файла канала команд (Linux), None: файла нет или это Windows (там канал не файл)."""
@@ -518,13 +588,17 @@ class Clipshot(QObject):
         if sock.bytesAvailable():
             read()
 
+    TRAY_RETRY_MS, TRAY_RETRY_SLOW_MS = 2000, 10000
+
     def _setup_tray(self, attempt=0):
         if not QSystemTrayIcon.isSystemTrayAvailable():
             # При входе в систему панель GNOME может появиться позже ClipSD — пробуем ещё минуту.
-            if attempt < 30:
-                QTimer.singleShot(2000, lambda: self._setup_tray(attempt + 1))
-            else:
+            # 1.36.4: дальше пробуем реже, но не бросаем: программа, запущенная при заблокированном экране (перезапуск
+            # после обновления ночью), иначе оставалась без значка у часов до следующего входа в систему
+            if attempt == 30:
                 print("Системный трей недоступен: используйте Alt+W или clipsd --region")
+            QTimer.singleShot(self.TRAY_RETRY_MS if attempt < 30 else self.TRAY_RETRY_SLOW_MS,
+                              lambda: self._setup_tray(attempt + 1))
             return
         from .icons import tray_icon
         self.tray = QSystemTrayIcon(tray_icon(), self)   # 1.36: значок у часов свой, логотип программы не меняется
@@ -859,7 +933,7 @@ class Clipshot(QObject):
 
     RECOVERY_DPR_TEXT = "clipsd-dpr"   # масштаб снимка и в самой PNG (запасной путь, если JSON не записался)
 
-    def _save_editors_for_restart(self) -> int:
+    def _save_editors_for_restart(self, only_unsaved: bool = False, reason: str = "update") -> int:
         """Выход для обновления (quit_for_update_now): все открытые редакторы пишутся в recovery (исходная картинка и
         пометки в JSON), список в настройках. После перезапуска restore_after_restart открывает их с теми же правимыми
         пометками. Не вышло записать пометки: картинка с вплавленными пометками (как раньше).
@@ -873,7 +947,12 @@ class Clipshot(QObject):
         «ok», не в ответе на сокет. Окно, уже записанное этим запуском, но изменённое после записи (restart_written снят
         правкой), перезаписывается по тому же пути. Признак exported не трогается; записанное окно помечается
         restart_written. Не записался несохранённый: признак restart_keep снимается, и окно снова держит выход
-        (quit_for_update_now тогда остаётся); не записался сохранённый: только запись в журнал."""
+        (quit_for_update_now тогда остаётся); не записался сохранённый: только запись в журнал.
+
+        1.36.4 (В3, С10 разбора кода): only_unsaved=True (выход из сеанса, выключение, SIGTERM; save_for_session_end):
+        пишутся только несохранённые окна, reason попадает в JSON записи (какое сообщение показать после запуска).
+        Список в настройках пополняется и записывается после каждого снимка: остановка силой посреди записи многих
+        окон не теряет уже записанные."""
         import logging
         import uuid
         from .shapes import shape_to_dict
@@ -882,19 +961,23 @@ class Clipshot(QObject):
         saved = getattr(self, "_recovery_saved", None)
         if saved is None:
             saved = self._recovery_saved = []
+        reasons = self._recovery_reasons_map()
+        self._crash_save_wait()   # запись для восстановления после сбоя в фоне не перепишет эту поверх
         written_now = 0
         for editor in list(self.editors):
             canvas = getattr(editor, "canvas", None)
             if canvas is None:
                 continue
             entry = next((item for item in saved if item[1] is editor), None)
-            if entry is not None and getattr(editor, "restart_written", False):
-                continue   # уже записан этим запуском и с тех пор не менялся
+            if entry is not None and getattr(editor, "restart_written", False) and reasons.get(entry[0]) == reason:
+                continue   # уже записан этим запуском и с тех пор не менялся (запись после сбоя: другая причина)
             was_exported = bool(getattr(editor, "exported", False))
             unsaved = bool((getattr(canvas, "modified", False) or getattr(editor, "only_in_memory", False))
                            and not was_exported)
+            if only_unsaved and not unsaved:
+                continue   # выход из сеанса: сохранённое и скопированное уже есть в файле или в буфере
             info = {"modified": unsaved, "exported": was_exported,
-                    "autosave": str(getattr(editor, "autosave_path", "") or "")}
+                    "autosave": str(getattr(editor, "autosave_path", "") or ""), "reason": reason}
             info["form"] = self._form_to_dict(getattr(canvas, "form", None))   # 1.36.3: форма снимка тоже возвращается
             try:
                 folder = self.recovery_dir()
@@ -933,14 +1016,182 @@ class Clipshot(QObject):
                     editor.restart_keep = False
                 continue
             editor.restart_written = True
+            reasons[str(path)] = reason
             written_now += 1
             if entry is None:
                 entries.append(str(path))
                 saved.append((str(path), editor))
-        if entries:
-            self.config[self.RECOVERY_KEY] = list(self.config.get(self.RECOVERY_KEY) or []) + entries
-            self.save_config()
+                # сразу в список (С10): помощник обновления или система может остановить программу до конца цикла
+                self.config[self.RECOVERY_KEY] = list(self.config.get(self.RECOVERY_KEY) or []) + [str(path)]
+                self.save_config()
         return written_now
+
+    # --- 1.36.4: запись для восстановления после сбоя (kill -9, отключение питания) ----------------------------------
+
+    CRASH_SAVE_MS = 20_000   # через столько после правки несохранённый снимок записывается для восстановления
+
+    def _recovery_reasons_map(self) -> dict:
+        reasons = getattr(self, "_recovery_reasons", None)
+        if reasons is None:
+            reasons = self._recovery_reasons = {}
+        return reasons
+
+    def schedule_crash_save(self, *_):
+        """Правка в редакторе: через CRASH_SAVE_MS несохранённые снимки записываются в recovery (crash_save_now). Таймер
+        не перезапускается каждой правкой: при непрерывной работе запись идёт не реже раза в CRASH_SAVE_MS."""
+        timer = getattr(self, "_crash_timer", None)
+        if timer is None:
+            timer = self._crash_timer = QTimer()
+            timer.setSingleShot(True)
+            timer.timeout.connect(self.crash_save_now)
+        if not timer.isActive():
+            timer.start(self.CRASH_SAVE_MS)
+
+    def crash_save_now(self) -> int:
+        """Несохранённые снимки с правками пишутся в recovery тем же видом, что при выходе из сеанса (исходная картинка
+        PNG и пометки JSON, список в настройках), с причиной "crash". Если программа завершится аварийно (kill -9,
+        сбой, отключение питания), при следующем запуске restore_after_restart откроет их снова. Обычное закрытие окна
+        человеком убирает запись (_editor_closed); окно, ставшее сохранённым, убирается здесь же при следующей записи.
+
+        В потоке окна только быстрое: копия картинки (без копирования точек, QImage общий), пометки в JSON-словарь.
+        PNG кодируется и пишется в фоне (_crash_write), атомарно (временный файл и os.replace), права 0600; картинка,
+        уже записанная этим запуском и не менявшаяся (обрезка меняет), не перекодируется. Закрытые места лежат в файле
+        так же, как при штатном выходе: исходная картинка и фигуры закраски поверх неё в JSON. Набираемый текст не
+        фиксируется (человек ещё пишет): такое окно пишется в следующий раз."""
+        if self.quit_reason or getattr(self, "_update_quitting", False):
+            return 0
+        from .shapes import shape_to_dict
+        import uuid
+        saved = getattr(self, "_recovery_saved", None)
+        if saved is None:
+            saved = self._recovery_saved = []
+        reasons = self._recovery_reasons_map()
+        keys = getattr(self, "_crash_png_keys", None)
+        if keys is None:
+            keys = self._crash_png_keys = {}
+        jobs, done, later = [], [], False
+        for editor in list(self.editors):
+            canvas = getattr(editor, "canvas", None)
+            if canvas is None:
+                continue
+            entry = next((item for item in saved if item[1] is editor), None)
+            unsaved = bool(getattr(canvas, "modified", False) and not getattr(editor, "exported", False))
+            if not unsaved:
+                if entry is not None and reasons.get(entry[0]) == "crash":
+                    done.append(entry[0])   # снимок сохранён или скопирован: возвращать после сбоя нечего
+                continue
+            if getattr(canvas, "text_edit", None) is not None:
+                later = True
+                continue
+            if entry is not None and getattr(editor, "restart_written", False):
+                continue   # записан и с тех пор не менялся
+            try:
+                base = QImage(canvas.base)
+                dpr = float(base.devicePixelRatio() or 1.0)
+                pics = []   # вставленные картинки кодируются в фоне (_crash_write), не в потоке окна
+                info = {"dpr": dpr, "shapes": [shape_to_dict(sh, pics) for sh in canvas.shapes], "modified": True,
+                        "exported": False, "autosave": str(getattr(editor, "autosave_path", "") or ""), "reason": "crash",
+                        "form": self._form_to_dict(getattr(canvas, "form", None))}
+            except Exception as exc:   # noqa: BLE001 - запись для восстановления не должна мешать работе
+                print(f"Запись для восстановления после сбоя не подготовлена: {exc}")
+                continue
+            folder = self.recovery_dir()
+            path = Path(entry[0]) if entry is not None else folder / f"{int(time.time())}-{uuid.uuid4().hex[:12]}.png"
+            png = None if keys.get(str(path)) == base.cacheKey() else base
+            keys[str(path)] = base.cacheKey()
+            jobs.append((path, png, dpr, info, pics))
+            editor.restart_written = True
+            reasons[str(path)] = "crash"
+            if entry is None:
+                saved.append((str(path), editor))
+                self.config[self.RECOVERY_KEY] = list(self.config.get(self.RECOVERY_KEY) or []) + [str(path)]
+        if done:
+            self._forget_restart_entries(done)
+            for name in done:
+                reasons.pop(name, None)
+                keys.pop(name, None)
+        if jobs:
+            self.save_config()
+            prev = getattr(self, "_crash_thread", None)
+            thread = threading.Thread(target=self._crash_write, args=(jobs, prev), name="clipsd-crash-save",
+                                      daemon=True)
+            self._crash_thread = thread
+            thread.start()
+        if later:
+            self.schedule_crash_save()
+        return len(jobs)
+
+    def _crash_write(self, jobs, prev=None) -> None:
+        """Фоновая запись crash_save_now: PNG (если картинка новая) и JSON во временные файлы рядом, затем os.replace.
+        Предыдущая запись дожидается: файлы одного окна не пишутся двумя потоками сразу."""
+        import uuid
+        if prev is not None:
+            prev.join()
+        from .shapes import image_text
+        for path, png, dpr, info, pics in jobs:
+            try:
+                for out, image, key in pics:
+                    out["image"] = image_text(image, key)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                try:
+                    os.chmod(path.parent, 0o700)
+                except OSError:
+                    pass
+                if png is not None:
+                    png.setText(self.RECOVERY_DPR_TEXT, repr(dpr))
+                    part = path.with_name(f"{path.name}.{uuid.uuid4().hex[:8]}.part")
+                    fd = os.open(part, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+                    os.close(fd)
+                    if not png.save(str(part), "PNG"):
+                        try:
+                            part.unlink()
+                        except OSError:
+                            pass
+                        raise OSError(f"PNG not written: {path}")
+                    os.replace(part, path)
+                write_json_atomic(path.with_suffix(".json"), info)
+                if str(path) not in {item[0] for item in (getattr(self, "_recovery_saved", None) or [])}:
+                    self._drop_recovery_files(str(path))   # окно закрыли или сохранили, пока шла запись
+            except Exception as exc:   # noqa: BLE001 - нет места, нет прав: следующая правка попробует снова
+                print(f"Запись для восстановления после сбоя не удалась: {exc}")
+                keys = getattr(self, "_crash_png_keys", None)
+                if keys is not None:
+                    keys.pop(str(path), None)
+
+    def _crash_save_wait(self, timeout: float = 10.0) -> None:
+        thread = getattr(self, "_crash_thread", None)
+        if thread is not None and thread.is_alive():
+            thread.join(timeout)
+
+    def save_for_session_end(self, why: str = "session") -> int:
+        """1.36.4 (В3): выход из сеанса, выключение компьютера, SIGTERM. Вопрос «Сохранить?» тут никто не увидит:
+        несохранённые снимки пишутся в recovery тем же путём, что перед обновлением, и при следующем запуске
+        открываются снова (restore_after_restart). Окна, закрытые человеком (в том числе «Закрыть без сохранения»),
+        уже убраны из self.editors и не пишутся."""
+        try:
+            n = self._save_editors_for_restart(only_unsaved=True, reason="session")
+        except Exception as exc:   # noqa: BLE001 - выход не должен сорваться из-за записи
+            print(f"Несохранённые снимки перед выходом не записаны: {exc}")
+            return 0
+        if n:
+            import logging
+            logging.getLogger("clipsd.updater").warning("%s: %d unsaved snapshot(s) kept for the next start", why, n)
+        return n
+
+    def _on_commit_data(self, manager=None):
+        """Сеанс заканчивается (Windows: WM_QUERYENDSESSION; Linux: менеджер сеанса). Выход ещё могут отменить, поэтому
+        только запись; если программа продолжит работу, записи окон, закрытых потом человеком, убираются
+        (_editor_closed), а изменённые после записи перезаписываются при следующем выходе."""
+        self.save_for_session_end("commit-data")
+
+    def _on_about_to_quit(self):
+        """Цикл событий заканчивается. Обычный выход человека («Выход» в трее): окна уже закрыты с вопросом, писать
+        нечего. Windows при выключении (WM_ENDSESSION) и выход без вопроса: несохранённые записываются, дальше окна
+        закрываются без вопроса (_update_quitting)."""
+        if self.quit_reason in ("update", "uninstall"):
+            return
+        self.save_for_session_end("about-to-quit")
+        self._update_quitting = True
 
     @staticmethod
     def _drop_recovery_files(name) -> None:
@@ -960,6 +1211,9 @@ class Clipshot(QObject):
         if not names:
             return
         self._recovery_saved = [item for item in (getattr(self, "_recovery_saved", None) or []) if item[0] not in names]
+        for name in names:   # фоновая запись для восстановления (_crash_write) сама уберёт файлы, ставшие ненужными
+            self._recovery_reasons_map().pop(name, None)
+            (getattr(self, "_crash_png_keys", None) or {}).pop(name, None)
         listed = list(self.config.get(self.RECOVERY_KEY) or [])
         left = [n for n in listed if n not in names]
         if left:
@@ -990,7 +1244,26 @@ class Clipshot(QObject):
             return 0
         self._forget_restart_entries(item[0] for item in saved)
         self._recovery_saved = []
+        self.schedule_crash_save()   # 1.36.4: несохранённые снова записываются для восстановления после сбоя
         return len(saved)
+
+    def _drop_recovery_leftovers(self) -> int:
+        """Обрывки записи для восстановления (*.part, *.tmp) убираются при старте: программу убили посреди записи
+        (kill -9, отключение питания), и в папке остался кусок исходного снимка без закраски (проверка 1.36.4, Ж4).
+        При старте в папку ещё никто не пишет: программа одна (один экземпляр)."""
+        n = 0
+        try:
+            names = list(self.recovery_dir().iterdir())
+        except OSError:
+            return 0
+        for path in names:
+            if path.suffix in (".part", ".tmp") and path.is_file():
+                try:
+                    path.unlink()
+                    n += 1
+                except OSError:
+                    pass
+        return n
 
     def restore_after_restart(self) -> int:
         """После обновления: снимки, спасённые перед перезапуском, открываются снова с теми же пометками и тем же
@@ -998,12 +1271,14 @@ class Clipshot(QObject):
         1.36.3): каждая запись отдельно (испорченная не обрывает остальные); пометки не прочитались: окно считается
         несохранённым (закрытие спросит)."""
         from .shapes import shape_from_dict
+        self._drop_recovery_leftovers()
         listed = list(self.config.get(self.RECOVERY_KEY) or [])
         if not listed:
             return 0
         self.config.pop(self.RECOVERY_KEY, None)
         self.save_config()
         opened = 0
+        self._restored_reasons = set()
         for name in listed:
             try:
                 if self._restore_one(name, shape_from_dict):
@@ -1012,7 +1287,11 @@ class Clipshot(QObject):
                 print(f"Снимок после перезапуска не открыт: {exc}")
             self._drop_recovery_files(name)
         if opened:
-            self.notify(tr("app.restored", n=opened))
+            # 1.36.4: после выхода из сеанса или выключения: своё сообщение, не «после обновления»
+            # 1.36.4: и после аварийного завершения (запись crash_save_now): «несохранённое с прошлого раза»
+            key = "app.restored_session" if self._restored_reasons and self._restored_reasons <= {"session", "crash"} \
+                else "app.restored"
+            self.notify(tr(key, n=opened))
         return opened
 
     def _restore_one(self, name, shape_from_dict) -> bool:
@@ -1050,6 +1329,9 @@ class Clipshot(QObject):
         editor = self.open_editor(image, None)
         if editor is None:
             return False
+        reasons = getattr(self, "_restored_reasons", None)
+        if reasons is not None:
+            reasons.add(data.get("reason") if data.get("reason") in ("update", "session", "crash") else "update")
         if shapes:
             editor.canvas.shapes = shapes
             editor.canvas.update()
@@ -1215,8 +1497,11 @@ class Clipshot(QObject):
 
     def quit_on_signal(self):
         """SIGTERM обязан завершить программу: exit() выходит из цикла событий, не спрашивая окна редактора
-        (quit() в Qt 6 сначала закрывает окна, и вопрос о несохранённом снимке ждал бы ответа без конца)."""
+        (quit() в Qt 6 сначала закрывает окна, и вопрос о несохранённом снимке ждал бы ответа без конца).
+        1.36.4 (В3): несохранённые снимки перед этим пишутся в recovery и возвращаются при следующем запуске."""
         self.quit_reason = "signal"
+        self.save_for_session_end("signal")
+        self._update_quitting = True
         self.save_config()
         self.qapp.exit(0)
 
@@ -1568,6 +1853,10 @@ class Clipshot(QObject):
             return
         editor = EditorWindow(image, self, origin)
         editor.closed.connect(self._editor_closed)
+        try:
+            editor.canvas.changed.connect(self.schedule_crash_save)   # 1.36.4: запись для восстановления после сбоя
+        except (AttributeError, TypeError):
+            pass
         self.editors.append(editor)
         editor.present()
         if not self.config.get("theme_chosen"):
@@ -2213,6 +2502,10 @@ class Clipshot(QObject):
         и «Вставлять в исходном размере»)."""
         hidpi.copy_image(image, config or self.config)
 
+    def config_broken_notice(self):
+        """Всплывающее сообщение у значка: файл настроек был испорчен, настройки сброшены (С5)."""
+        self.notify(tr("notifications.config_broken") + ". " + tr("notifications.config_broken_sub"))
+
     def notify(self, text: str):
         print(text)
         if self.tray is not None:
@@ -2351,7 +2644,8 @@ def main() -> int:
     group.add_argument("--selfcheck", nargs="?", const="-", metavar="REPORT", help=argparse.SUPPRESS)   # проверка сборки
     args = parser.parse_args()
     if args.selfcheck:   # как в 1.30: --selfcheck [ФАЙЛ] (без файла: в stdout)
-        lines = i18n.selfcheck_lines()
+        from . import privacy_rules
+        lines = i18n.selfcheck_lines() + [privacy_rules.selfcheck_line()]
         text = "\n".join(lines) + "\n"
         if args.selfcheck == "-":
             print(text, end="")
@@ -2370,6 +2664,7 @@ def main() -> int:
     os.environ.setdefault("RESOURCE_NAME", "clipsd")
     if is_wayland() and "QT_QPA_PLATFORM" not in os.environ:
         os.environ["QT_QPA_PLATFORM"] = "xcb"
+    native_dialogs_env()
 
     if sys.platform == "win32":
         # Своя группа в панели задач Windows и свой значок вместо значка Python.

@@ -39,7 +39,7 @@
   "app.preview_build": "Vorabversion",
   "app.record_hotkey": "Bildschirmaufnahme: Drücken Sie {hotkey}. Nach dem Ab- und erneuten Anmelden öffnet die Schaltfläche „Video aufnehmen“ das Fenster für die Bildschirmaufnahme von selbst.",
   "app.record_snipping": "Bildschirmaufnahme: Öffnen Sie das Snipping Tool und wählen Sie die Videoaufnahme",
-  "app.save_failed": "Der Screenshot konnte nicht gespeichert werden: {path}",
+  "app.save_failed": "Der Screenshot konnte nicht gespeichert werden: {path}. Wählen Sie einen anderen Ordner oder prüfen Sie, ob dieser beschreibbar ist.",
   "app.saved": "Screenshot gespeichert: {path}",
   "app.tray_click": "Klick auf das Symbol",
   "app.tray_tip": "ClipSD: Bereich aufnehmen ({hotkey})",
@@ -65,5 +65,6 @@
   "app.menu_sec_tools": "Werkzeuge",
   "app.menu_learn": "Lernen",
   "app.menu_help": "Hilfe",
-  "app.restored": "Nach dem Update wieder geöffnet: {n} Screenshot(s)."
+  "app.restored": "Nach dem Update wieder geöffnet: {n} Screenshot(s).",
+  "app.restored_session": "Nicht Gespeichertes vom letzten Mal wieder geöffnet: {n} Screenshot(s)."
 }

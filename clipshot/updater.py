@@ -976,8 +976,10 @@ def os_description() -> str:
 
 
 def helper_log_tail(lines: int = REPORT_LOG_LINES) -> list:
-    """Last lines of the helper's update.log (Linux) or the launcher's (Windows), [] if none."""
-    for path in (mark_dir() / "update.log", data_dir() / "update.log"):
+    """Last lines of the helper's update.log (Linux) or the launcher's (Windows), [] if none.
+    1.36.4 (С12): the Windows launcher writes launcher.log, not update.log ("Update log: none" in every report)."""
+    names = ("launcher.log", "update.log") if os.name == "nt" else ("update.log",)
+    for path in [folder / n for n in names for folder in (mark_dir(), data_dir())]:
         try:
             return path.read_text(encoding="utf-8", errors="replace").splitlines()[-lines:]
         except OSError:

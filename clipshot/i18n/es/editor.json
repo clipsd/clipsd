@@ -149,7 +149,7 @@
   "editor.restore": "Restaurar",
   "editor.save": "Guardar",
   "editor.save_dialog": "Guardar captura",
-  "editor.save_error": "No se pudo guardar el archivo:\n{path}",
+  "editor.save_error": "No se pudo guardar el archivo:\n{path}\n\nTu captura no se ha perdido, el editor sigue abierto. Comprueba que se puede escribir en esta carpeta y que hay espacio en el disco, o guarda en otra carpeta.",
   "editor.save_pdf": "Guardar como PDF…\tCtrl+Mayús+P",
   "editor.save_tip": "Guardar en un archivo (Ctrl+S)",
   "editor.saved": "Guardado: {path}",
@@ -234,5 +234,6 @@
   "editor.zoom_fit_tip": "Mostrar toda la captura en la ventana (Ctrl+9)",
   "editor.zoom_in_tip": "Aumentar el zoom (Ctrl+más, Ctrl+rueda hacia arriba)",
   "editor.zoom_out_tip": "Reducir el zoom (Ctrl+menos, Ctrl+rueda hacia abajo)",
-  "editor.zoom_reset_tip": "Volver al zoom del 100 % (Ctrl+0)"
+  "editor.zoom_reset_tip": "Volver al zoom del 100 % (Ctrl+0)",
+  "editor.autosave_failed": "El archivo de la captura no se actualizó: el disco está lleno o la carpeta no está disponible. Guarde la captura en otro lugar."
 }

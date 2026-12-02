@@ -149,7 +149,7 @@
   "editor.restore": "还原",
   "editor.save": "保存",
   "editor.save_dialog": "保存截图",
-  "editor.save_error": "无法保存文件：\n{path}",
+  "editor.save_error": "无法保存文件：\n{path}\n\n截图仍在，编辑器保持打开。请检查该文件夹是否可写入、磁盘是否有剩余空间，或保存到其他文件夹。",
   "editor.save_pdf": "保存为 PDF…\tCtrl+Shift+P",
   "editor.save_tip": "保存到文件（Ctrl+S）",
   "editor.saved": "已保存：{path}",
@@ -234,5 +234,6 @@
   "editor.zoom_fit_tip": "在窗口中显示整张截图（Ctrl+9）",
   "editor.zoom_in_tip": "放大（Ctrl+加号，Ctrl+滚轮向上）",
   "editor.zoom_out_tip": "缩小（Ctrl+减号，Ctrl+滚轮向下）",
-  "editor.zoom_reset_tip": "恢复 100% 缩放（Ctrl+0）"
+  "editor.zoom_reset_tip": "恢复 100% 缩放（Ctrl+0）",
+  "editor.autosave_failed": "截图文件未更新：磁盘已满或文件夹无法访问。请将截图保存到其他位置。"
 }

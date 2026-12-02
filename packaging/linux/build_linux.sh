@@ -33,12 +33,14 @@ WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
 echo "==> PyInstaller"
+# pydoc stays inside (1.36.4): python-stdnum imports it (stdnum.util), without it the library does not load
 # --add-data: absolute path, PyInstaller resolves a relative one against --specpath ($WORK/spec), not the repository
 "$VENV/bin/python" -m PyInstaller --noconfirm --clean --name clipsd \
   --paths . --collect-submodules clipshot --collect-data clipshot \
+  --collect-submodules stdnum --collect-data stdnum --collect-submodules phonenumbers \
   --add-data "$ROOT/CHANGELOG:CHANGELOG" \
   --distpath "$WORK/dist" --workpath "$WORK/build" --specpath "$WORK/spec" \
-  --exclude-module tkinter --exclude-module unittest --exclude-module pydoc \
+  --exclude-module tkinter --exclude-module unittest \
   --exclude-module PyQt6.QtQml --exclude-module PyQt6.QtQuick --exclude-module PyQt6.QtPdf \
   --exclude-module PyQt6.QtMultimedia --exclude-module PyQt6.QtBluetooth --exclude-module PyQt6.QtSql \
   --exclude-module PyQt6.QtOpenGL --exclude-module PyQt6.QtWebSockets --exclude-module PyQt6.QtTest \
@@ -90,6 +92,8 @@ if [ -f "$APPDIR/LOCALTEST" ]; then
   if [ "$WANT" = "build: release" ]; then WANT="build: localtest"; else WANT="${WANT}-localtest"; fi
 fi
 grep -qx "$WANT" <<<"$CHECK_OUT" || { echo "selfcheck: expected '$WANT'" >&2; exit 1; }
+# «Скрыть личные данные» (1.36.4): номера стран (python-stdnum) и телефоны (phonenumbers) должны быть в сборке
+grep -Eq "^privacy-rules: stdnum [0-9.]+ \(ok\) phonenumbers [0-9.]+ \(ok\)$" <<<"$CHECK_OUT" || { echo "selfcheck: no python-stdnum/phonenumbers" >&2; exit 1; }
 
 # Release folder clipsd-<version>/
 REL="$WORK/clipsd-$VER"

@@ -7,3 +7,7 @@ fonttools>=4.40; sys_platform == "linux"
 cryptography>=41
 # reading QR codes and barcodes from a screenshot (clipshot/qr_read.py, 1.36); optional: without it the QR button just never appears
 zxing-cpp>=2.2
+# «Скрыть личные данные» (clipshot/privacy_rules.py, 1.36.4); optional: without them only the built-in checks
+# (Bulgaria, Russia, UK) work and company hotlines are hidden as phones
+python-stdnum>=2.2
+phonenumberslite>=9.0

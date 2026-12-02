@@ -48,9 +48,19 @@ def _without(value: str, dirs) -> str:
     return os.pathsep.join(p for p in value.split(os.pathsep) if p and not _inside(p, dirs))
 
 
+# variables ClipSD put into its own environment for itself (name -> value), not for the programs it starts:
+# QT_QPA_PLATFORMTHEME=xdgdesktopportal (app.native_dialogs_env, 1.36.4) would give another Qt program opened from
+# here (Dolphin, Okular in KDE) a foreign theme. Removed in child_env while the value is still the one set here.
+OWN_ENV = {}
+
+
 def child_env(base=None) -> dict:
-    """A copy of the environment for an external program, without what the PyInstaller build put in for itself."""
+    """A copy of the environment for an external program, without what the PyInstaller build put in for itself and
+    without the variables ClipSD set for itself (OWN_ENV)."""
     env = dict(os.environ if base is None else base)
+    for name, value in OWN_ENV.items():
+        if env.get(name) == value:
+            env.pop(name)
     dirs = bundle_dirs()
     if not dirs and not any(k.startswith(PYI_PREFIX) for k in env):
         return env   # from the sources: nothing to clean

@@ -1,4 +1,6 @@
 {
+  "notifications.config_broken": "Файл настроек был повреждён",
+  "notifications.config_broken_sub": "Настройки сброшены на заводские. Прежний файл сохранён рядом под именем config.json.broken",
   "notifications.empty": "Новых уведомлений нет",
   "notifications.read_all": "Прочитать все",
   "notifications.title": "Уведомления",

@@ -21,7 +21,7 @@
   "settings.email_bad": "Это не похоже на почту: нужен адрес вида name@gmail.com.",
   "settings.email_checking": "Проверяю почту…",
   "settings.email_failed": "Не получилось: {error}",
-  "settings.email_ok": "Почта принята. Нажмите «Сохранить» внизу: лимит MyMemory станет 50 000 знаков в день.",
+  "settings.email_ok": "Почта принята. Нажмите «ОК» или «Применить» внизу: лимит MyMemory станет 50 000 знаков в день.",
   "settings.fmt_jpg": "JPEG (меньше размер)",
   "settings.fmt_png": "PNG (без потерь)",
   "settings.format": "Формат:",

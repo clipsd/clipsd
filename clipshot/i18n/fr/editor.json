@@ -149,7 +149,7 @@
   "editor.restore": "Restaurer",
   "editor.save": "Enregistrer",
   "editor.save_dialog": "Enregistrer la capture",
-  "editor.save_error": "Impossible d'enregistrer le fichier :\n{path}",
+  "editor.save_error": "Impossible d'enregistrer le fichier :\n{path}\n\nVotre capture n'est pas perdue, l'éditeur reste ouvert. Vérifiez que ce dossier est accessible en écriture et que le disque a de la place, ou enregistrez dans un autre dossier.",
   "editor.save_pdf": "Enregistrer en PDF…\tCtrl+Maj+P",
   "editor.save_tip": "Enregistrer dans un fichier (Ctrl+S)",
   "editor.saved": "Enregistré : {path}",
@@ -234,5 +234,6 @@
   "editor.zoom_fit_tip": "Afficher toute la capture dans la fenêtre (Ctrl+9)",
   "editor.zoom_in_tip": "Zoom avant (Ctrl+plus, Ctrl+molette vers le haut)",
   "editor.zoom_out_tip": "Zoom arrière (Ctrl+moins, Ctrl+molette vers le bas)",
-  "editor.zoom_reset_tip": "Revenir à un zoom de 100 % (Ctrl+0)"
+  "editor.zoom_reset_tip": "Revenir à un zoom de 100 % (Ctrl+0)",
+  "editor.autosave_failed": "Le fichier de la capture n’a pas été mis à jour : le disque est plein ou le dossier est inaccessible. Enregistrez la capture ailleurs."
 }

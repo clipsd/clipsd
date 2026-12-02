@@ -179,19 +179,40 @@ def save_image(image: QImage, path: str, config=None, quality: int = None) -> bo
         from . import pechat
         return pechat.write_pdf(image, path, config)
     out = prepare(image, size_mode(config))
+    # 1.36.4 (В4): запись во временный файл рядом и os.replace, как pechat.write_pdf. Обрыв (нет места, сетевая
+    # папка отвалилась) раньше оставлял обрезанный файл на месте прежнего; теперь прежний файл цел.
+    tmp = f"{path}.{os.getpid()}.part"
     if path.lower().endswith(".png"):
         data = png_bytes(out)
         if not data:
             return False
         try:
-            with open(path, "wb") as fh:
+            with open(tmp, "wb") as fh:
                 fh.write(data)
+            os.replace(tmp, path)
         except OSError:
+            _drop(tmp)
             return False
         return True
     if path.lower().endswith(forma.NO_ALPHA_EXT) and forma.has_transparency(out):
         out = forma.flatten(out, forma.background(config))   # 1.34: JPG без прозрачности, фон за формой белый
-    return out.save(path, None, quality) if quality else out.save(path)
+    fmt = os.path.splitext(path)[1].lstrip(".").upper() or None   # у .part нет расширения: формат явно
+    ok = out.save(tmp, fmt, quality) if quality else out.save(tmp, fmt)
+    if ok:
+        try:
+            os.replace(tmp, path)
+        except OSError:
+            ok = False
+    if not ok:
+        _drop(tmp)
+    return ok
+
+
+def _drop(path: str) -> None:
+    try:
+        os.unlink(path)
+    except OSError:
+        pass
 
 
 def html_fragment(png: bytes, width: int, height: int) -> str:

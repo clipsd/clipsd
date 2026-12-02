@@ -149,7 +149,7 @@
   "editor.restore": "Geri yükle",
   "editor.save": "Kaydet",
   "editor.save_dialog": "Ekran görüntüsünü kaydet",
-  "editor.save_error": "Dosya kaydedilemedi:\n{path}",
+  "editor.save_error": "Dosya kaydedilemedi:\n{path}\n\nEkran görüntünüz kaybolmadı, düzenleyici açık kalıyor. Bu klasöre yazılabildiğini ve diskte yer olduğunu kontrol edin ya da başka bir klasöre kaydedin.",
   "editor.save_pdf": "PDF olarak kaydet…\tCtrl+Shift+P",
   "editor.save_tip": "Dosyaya kaydet (Ctrl+S)",
   "editor.saved": "Kaydedildi: {path}",
@@ -234,5 +234,6 @@
   "editor.zoom_fit_tip": "Tüm ekran görüntüsünü pencerede göster (Ctrl+9)",
   "editor.zoom_in_tip": "Yakınlaştır (Ctrl+artı, Ctrl+tekerlek yukarı)",
   "editor.zoom_out_tip": "Uzaklaştır (Ctrl+eksi, Ctrl+tekerlek aşağı)",
-  "editor.zoom_reset_tip": "Ölçeği %100'e döndür (Ctrl+0)"
+  "editor.zoom_reset_tip": "Ölçeği %100'e döndür (Ctrl+0)",
+  "editor.autosave_failed": "Ekran görüntüsü dosyası güncellenmedi: disk dolu veya klasöre erişilemiyor. Ekran görüntüsünü başka bir yere kaydedin."
 }

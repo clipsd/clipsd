@@ -31,6 +31,7 @@ MAX_READ = 60                     # список прочитанного не �
 MESSAGE_KEYS = {                  # код сообщения -> (ключ заголовка, ключ пояснения)
     "translate_quota": ("notifications.translate_quota", "notifications.translate_quota_sub"),
     "translate_quota_month": ("notifications.translate_quota_month", "notifications.translate_quota_month_sub"),
+    "config_broken": ("notifications.config_broken", "notifications.config_broken_sub"),   # 1.36.4: испорченный config.json
 }
 
 _ctx = None          # приложение (Clipshot) или окно с ctx: post() пишет в его config

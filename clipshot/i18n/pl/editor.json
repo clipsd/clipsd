@@ -149,7 +149,7 @@
   "editor.restore": "Przywróć",
   "editor.save": "Zapisz",
   "editor.save_dialog": "Zapisz zrzut",
-  "editor.save_error": "Nie udało się zapisać pliku:\n{path}",
+  "editor.save_error": "Nie udało się zapisać pliku:\n{path}\n\nZrzut nie zginął, edytor pozostaje otwarty. Sprawdź, czy do tego folderu można zapisywać i czy na dysku jest miejsce, albo zapisz w innym folderze.",
   "editor.save_pdf": "Zapisz jako PDF…\tCtrl+Shift+P",
   "editor.save_tip": "Zapisz do pliku (Ctrl+S)",
   "editor.saved": "Zapisano: {path}",
@@ -234,5 +234,6 @@
   "editor.zoom_fit_tip": "Pokaż cały zrzut w oknie (Ctrl+9)",
   "editor.zoom_in_tip": "Powiększ (Ctrl+plus, Ctrl+kółko w górę)",
   "editor.zoom_out_tip": "Pomniejsz (Ctrl+minus, Ctrl+kółko w dół)",
-  "editor.zoom_reset_tip": "Przywróć skalę 100% (Ctrl+0)"
+  "editor.zoom_reset_tip": "Przywróć skalę 100% (Ctrl+0)",
+  "editor.autosave_failed": "Plik zrzutu nie został zaktualizowany: brak miejsca na dysku lub folder jest niedostępny. Zapisz zrzut w innym miejscu."
 }

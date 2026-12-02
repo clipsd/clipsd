@@ -106,14 +106,15 @@ def sample_image():
 
 
 from clipshot import sysenv  # noqa: E402
-real_run, real_platform, real_find, real_sysdir = ocr.subprocess.run, sys.platform, ocr.find_tesseract, sysenv._system_dir
+real_run, real_platform, real_find, real_sysdir = ocr._run_child, sys.platform, ocr.find_tesseract, sysenv._system_dir
 FAKE_SYSTEM = os.path.join(os.path.abspath(os.sep), "Windows", "System32")   # абсолютный путь и на Linux
 
 
 def as_windows(stdout: bytes, stderr: bytes, rc: int = 0, langs: str = "rus+eng"):
     """OcrJob.run() в этом потоке, как на Windows без Tesseract. Вернуть (слова, текст, ошибка, подсказка)."""
     got = {}
-    ocr.subprocess.run = fake_run_factory(stdout, stderr, rc)
+    fake = fake_run_factory(stdout, stderr, rc)
+    ocr._run_child = lambda cmd, timeout, **kw: fake(cmd, timeout=timeout, **kw)   # процессы идут через _run_child
     ocr.find_tesseract = lambda: None
     sysenv._system_dir = lambda: FAKE_SYSTEM
     sys.platform = "win32"
@@ -122,7 +123,7 @@ def as_windows(stdout: bytes, stderr: bytes, rc: int = 0, langs: str = "rus+eng"
         job.done.connect(lambda t, e: got.update(text=t, error=e))
         job.run()
     finally:
-        ocr.subprocess.run, sys.platform, ocr.find_tesseract, sysenv._system_dir = real_run, real_platform, real_find, real_sysdir
+        ocr._run_child, sys.platform, ocr.find_tesseract, sysenv._system_dir = real_run, real_platform, real_find, real_sysdir
     return job.words, got.get("text", ""), got.get("error", ""), job.help
 
 

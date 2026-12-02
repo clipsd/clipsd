@@ -149,7 +149,7 @@
   "editor.restore": "Ripristina",
   "editor.save": "Salva",
   "editor.save_dialog": "Salva screenshot",
-  "editor.save_error": "Impossibile salvare il file:\n{path}",
+  "editor.save_error": "Impossibile salvare il file:\n{path}\n\nLo screenshot non è perso, l'editor resta aperto. Verifica che nella cartella si possa scrivere e che sul disco ci sia spazio, oppure salva in un'altra cartella.",
   "editor.save_pdf": "Salva come PDF…\tCtrl+Maiusc+P",
   "editor.save_tip": "Salva in un file (Ctrl+S)",
   "editor.saved": "Salvato: {path}",
@@ -234,5 +234,6 @@
   "editor.zoom_fit_tip": "Mostra tutto lo screenshot nella finestra (Ctrl+9)",
   "editor.zoom_in_tip": "Aumenta lo zoom (Ctrl+più, Ctrl+rotellina in su)",
   "editor.zoom_out_tip": "Riduci lo zoom (Ctrl+meno, Ctrl+rotellina in giù)",
-  "editor.zoom_reset_tip": "Torna allo zoom del 100% (Ctrl+0)"
+  "editor.zoom_reset_tip": "Torna allo zoom del 100% (Ctrl+0)",
+  "editor.autosave_failed": "Il file dello screenshot non è stato aggiornato: il disco è pieno o la cartella non è disponibile. Salva lo screenshot altrove."
 }

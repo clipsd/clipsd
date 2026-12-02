@@ -516,6 +516,20 @@ def test_link_image_and_list():
     check(len(c.shapes) == n_shapes and len(c.undo_stack) == steps, "щелчок по размытию ничего не нарисовал и не добавил шагов")
     QTest.mouseClick(c, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, QPoint(int(c.lw() - 5), int(c.lh() - 5)))
     check(panel.selected_index() == -1, "щелчок мимо снимает выделение строки")
+    # наведение мыши на закрытое место на снимке подсвечивает его строку и место (владелец 28.11.2026)
+    from PyQt6.QtCore import QPointF
+    for i in (i_mail, i_link):
+        r = s.rect_union(i)[0]
+        QTest.mouseMove(c, QPoint(int(r.center().x() * c.zoom), int(r.center().y() * c.zoom)))
+        settle()
+        hot = [row.index for row in panel.rows if row.property("hot")]
+        check(hot == [i] and bool(c.highlight), f"наведение на место {s.findings[i].kind}: строка подсвечена, место в рамке")
+    free = next(QPoint(x, y) for y in range(2, c.height(), 7) for x in range(2, c.width(), 7)
+                if s.finding_at(QPointF(x / c.zoom, y / c.zoom)) < 0)
+    QTest.mouseMove(c, free)
+    settle()
+    check(not [row for row in panel.rows if row.property("hot")] and not c.highlight,
+          "мышь ушла с закрытого места: подсветка снята")
     # наведение на строку подсвечивает место на снимке
     from PyQt6.QtCore import QEvent, QPointF
     from PyQt6.QtGui import QEnterEvent
@@ -674,10 +688,13 @@ def test_languages():
     settle()
     ref = i18n._load("ru")
     keys = [k for k in ref if k.startswith("privacy.")]
-    check(len(keys) == 49, f"49 строк privacy.* в ru (1.36.2: kind_holder, maybe_iban_shape): {len(keys)}")
+    check(len(keys) == 96, f"96 строк privacy.* в ru (название организации, сумма; 1.36.2: kind_holder, maybe_iban_shape; 1.36.4: kind_doc, doc_signature, "
+                           f"doc_mrz; шаг 4: названия полей документа, уровни, группы мест, быстрая кнопка; шаг 3: номер организации, "
+                           f"счёт, код банка, код подразделения): {len(keys)}")
     for lang in i18n.LANGUAGES:
         cat = i18n._load(lang)
-        check(all(cat.get(k, "").strip() for k in keys), f"{lang}: все строки есть")
+        check(all(cat.get(k) and all(str(v).strip() for v in (cat[k].values() if isinstance(cat[k], dict) else [cat[k]]))
+                  for k in keys), f"{lang}: все строки есть")
         check("{n}" in cat["privacy.found"], f"{lang}: «Найдено» с {{n}}")
         i18n.set_language(lang, notify=False)
         ed2, _i, _w = make(TEXT)
@@ -692,11 +709,11 @@ def test_languages():
                 bad.append((b.text(), need, b.width()))
         check(not bad, f"{lang}: надписи кнопок панели помещаются: {bad}")
         check(len(buttons) == 4, f"{lang}: четыре кнопки (открыть кусок, скрыть кусок, открыть всё, скрыть всё)")
-        from clipshot.privacy_ui import ROW_BUTTON_W, mode_short, mode_title
+        from clipshot.privacy_ui import QUICK_TEXT_W, mode_short, mode_title
         for row in p.rows:
             for mode in list(row.finding.modes()) + ["custom"]:
-                short = mode_short(row.finding.kind, mode) + "  ▾"
-                check(row.button.fontMetrics().horizontalAdvance(short) <= ROW_BUTTON_W - 18, f"{lang}: «{short}» на кнопке строки без обрезки")
+                short = mode_short(row.finding.kind, mode)
+                check(row.button.fontMetrics().horizontalAdvance(short) <= QUICK_TEXT_W, f"{lang}: «{short}» на кнопке строки без обрезки")
             row._fill_menu()
             check(len(row.menu.actions()) == len(row.finding.modes()) and all(a.text() for a in row.menu.actions()),
                   f"{lang}: меню строки {row.finding.kind} полное")

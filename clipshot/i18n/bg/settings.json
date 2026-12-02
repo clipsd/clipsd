@@ -21,7 +21,7 @@
   "settings.email_bad": "Това не прилича на имейл: нужен е адрес от вида name@gmail.com.",
   "settings.email_checking": "Проверявам имейла…",
   "settings.email_failed": "Не се получи: {error}",
-  "settings.email_ok": "Имейлът е приет. Натиснете „Запази“ долу: лимитът на MyMemory ще стане 50 000 знака на ден.",
+  "settings.email_ok": "Имейлът е приет. Натиснете „ОК“ или „Приложи“ долу: лимитът на MyMemory ще стане 50 000 знака на ден.",
   "settings.fmt_jpg": "JPEG (по-малък размер)",
   "settings.fmt_png": "PNG (без загуби)",
   "settings.format": "Формат:",

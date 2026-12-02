@@ -39,7 +39,7 @@
   "app.preview_build": "Version préliminaire",
   "app.record_hotkey": "Enregistrement de l'écran : appuyez sur {hotkey}. Après avoir fermé puis rouvert votre session, le bouton « Enregistrer une vidéo » ouvrira de lui-même la fenêtre d'enregistrement de l'écran.",
   "app.record_snipping": "Enregistrement de l'écran : ouvrez l'Outil Capture d'écran et choisissez l'enregistrement vidéo",
-  "app.save_failed": "Impossible d'enregistrer la capture : {path}",
+  "app.save_failed": "Impossible d'enregistrer la capture : {path}. Choisissez un autre dossier ou vérifiez que celui-ci est accessible en écriture.",
   "app.saved": "Capture enregistrée : {path}",
   "app.tray_click": "clic sur l'icône",
   "app.tray_tip": "ClipSD : capturer une zone ({hotkey})",
@@ -65,5 +65,6 @@
   "app.menu_sec_tools": "Outils",
   "app.menu_learn": "Apprendre",
   "app.menu_help": "Aide",
-  "app.restored": "Rouvert après la mise à jour : {n} capture(s)."
+  "app.restored": "Rouvert après la mise à jour : {n} capture(s).",
+  "app.restored_session": "Travail non enregistré de la dernière fois rouvert : {n} capture(s)."
 }

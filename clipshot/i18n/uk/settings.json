@@ -21,7 +21,7 @@
   "settings.email_bad": "Це не схоже на пошту: потрібна адреса виду name@gmail.com.",
   "settings.email_checking": "Перевіряю пошту…",
   "settings.email_failed": "Не вийшло: {error}",
-  "settings.email_ok": "Пошту прийнято. Натисніть «Зберегти» внизу: ліміт MyMemory стане 50 000 знаків на день.",
+  "settings.email_ok": "Пошту прийнято. Натисніть «ОК» або «Застосувати» внизу: ліміт MyMemory стане 50 000 знаків на день.",
   "settings.fmt_jpg": "JPEG (менший розмір)",
   "settings.fmt_png": "PNG (без втрат)",
   "settings.format": "Формат:",

@@ -1,4 +1,6 @@
 {
+  "notifications.config_broken": "Файлът с настройките беше повреден",
+  "notifications.config_broken_sub": "Настройките са върнати към фабричните. Старият файл е запазен до него като config.json.broken",
   "notifications.empty": "Няма нови известия",
   "notifications.read_all": "Маркирай всички като прочетени",
   "notifications.title": "Известия",

@@ -89,6 +89,8 @@ def _selfcheck():
     print("ClipSD", clipshot.__version__, f"selfcheck ok (PyQt6 {PYQT_VERSION_STR}, cryptography {crypto},"
           f" signature ok, certifi {certs})")
     print("\n".join(lines))
+    from clipshot import privacy_rules
+    print(privacy_rules.selfcheck_line())   # 1.36.4: python-stdnum and phonenumbers are inside the build and work
     print(f"build: {kind}")   # build_linux.sh and the workflows check it
 
     return 0

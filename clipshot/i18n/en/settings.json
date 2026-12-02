@@ -21,7 +21,7 @@
   "settings.email_bad": "That does not look like an email: it should look like name@gmail.com.",
   "settings.email_checking": "Checking the email…",
   "settings.email_failed": "Did not work: {error}",
-  "settings.email_ok": "Email accepted. Click “Save” below: the MyMemory limit becomes 50,000 characters a day.",
+  "settings.email_ok": "Email accepted. Click “OK” or “Apply” below: the MyMemory limit becomes 50,000 characters a day.",
   "settings.fmt_jpg": "JPEG (smaller size)",
   "settings.fmt_png": "PNG (lossless)",
   "settings.format": "Format:",

@@ -1,4 +1,6 @@
 {
+  "notifications.config_broken": "设置文件已损坏",
+  "notifications.config_broken_sub": "设置已恢复为默认值。原文件已在同一位置保存为 config.json.broken",
   "notifications.empty": "没有新通知",
   "notifications.read_all": "全部标为已读",
   "notifications.title": "通知",

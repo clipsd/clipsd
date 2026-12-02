@@ -228,8 +228,10 @@ a.show_novoe = lambda *x, **k: calls.append(1) or "show"
 otlozhit.snooze(a.config, "novoe", "15m")
 clock[0] = T0 + 16 * MIN
 ed = a.open_editor(image(), None)
-settle(80)
+# 1.36.4: пометки сразу после открытия, до settle: при сильной загрузке машины открытие редактора длится дольше
+# NOVOE_DELAY_MS (0,7 с), и таймер окна новинок самого редактора успевал показать окно ещё до проверки (ложный провал)
 ed.canvas.modified = True   # несохранённые пометки: человек работает
+settle(80)
 check(a.work_window_open(), "несохранённый снимок: рабочее окно открыто")
 a._otlozhit_tick()
 check(not calls and a._otl_timer.isActive(), "поверх несохранённого снимка окно не приходит, ждёт спокойной минуты")

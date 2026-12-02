@@ -21,7 +21,7 @@
   "settings.email_bad": "To nie wygląda na adres e-mail: potrzebny adres w postaci name@gmail.com.",
   "settings.email_checking": "Sprawdzam e-mail…",
   "settings.email_failed": "Nie udało się: {error}",
-  "settings.email_ok": "E-mail przyjęty. Kliknij „Zapisz” na dole: limit MyMemory wzrośnie do 50 000 znaków dziennie.",
+  "settings.email_ok": "E-mail przyjęty. Kliknij „OK” lub „Zastosuj” na dole: limit MyMemory wzrośnie do 50 000 znaków dziennie.",
   "settings.fmt_jpg": "JPEG (mniejszy rozmiar)",
   "settings.fmt_png": "PNG (bezstratny)",
   "settings.format": "Format:",

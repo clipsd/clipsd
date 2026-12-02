@@ -776,6 +776,8 @@ QPushButton#oznBtn:disabled {{ color: {c['muted']}; }}
         self.done_button.clicked.connect(self.close)
         self.snooze_button = otlozhit.SnoozeButton(self.dark)
         self.snooze_button.chosen.connect(self.snooze)
+        # «Готово» и «Отложить ▾» стоят рядом: одной высоты (было 32 и 40 px, 30.11.2026)
+        self.done_button.setMinimumHeight(self.snooze_button.sizeHint().height())
         self.left_foot.addWidget(self.done_button)
         self.left_foot.addWidget(self.snooze_button)
         self.left_foot.addStretch(1)

@@ -577,20 +577,46 @@ class Shape:
 
 # --- запись пометок на диск (1.36.1: восстановление несохранённых снимков после перезапуска для обновления) -------------
 
-def shape_to_dict(s: Shape) -> dict:
-    """Пометка в словарь для JSON: всё, что нужно, чтобы рисовать её так же и править дальше."""
+# вставленная картинка в виде текста для JSON: большая фотография кодируется в PNG около 0,3 с, а запись для
+# восстановления после сбоя идёт раз в 20 с в потоке окна (проверка 1.36.4, Ж5): одна и та же картинка кодируется один раз
+_IMAGE_TEXT = {}
+_IMAGE_TEXT_MAX = 6
+
+
+def image_text(image: QImage, key=None) -> str:
+    """Картинка пометки текстом для JSON (PNG, base64); результат запоминается по key (cacheKey картинки). Можно звать
+    из фонового потока: картинка передаётся копией QImage (данные общие, не меняются)."""
     import base64
     from PyQt6.QtCore import QBuffer, QIODevice
+    text = _IMAGE_TEXT.get(key) if key is not None else None
+    if text is None:
+        buf = QBuffer()
+        buf.open(QIODevice.OpenModeFlag.WriteOnly)
+        image.save(buf, "PNG")
+        text = base64.b64encode(bytes(buf.data())).decode("ascii")
+        if key is not None:
+            while len(_IMAGE_TEXT) >= _IMAGE_TEXT_MAX:
+                _IMAGE_TEXT.pop(next(iter(_IMAGE_TEXT)), None)
+            _IMAGE_TEXT[key] = text
+    return text
+
+
+def shape_to_dict(s: Shape, later: list = None) -> dict:
+    """Пометка в словарь для JSON: всё, что нужно, чтобы рисовать её так же и править дальше. later (список): картинка,
+    которой ещё нет в памяти текстом, не кодируется здесь, а кладётся в later как (словарь, копия картинки, ключ):
+    вызывающий кодирует её в фоне через image_text и пишет в словарь["image"] (проверка 1.36.4, Ж6: фотография
+    4000 x 3000 кодируется 2-4 с, в потоке окна этого делать нельзя)."""
     out = {"kind": s.kind, "color": s.color.name(QColor.NameFormat.HexArgb), "size": s.size, "filled": bool(s.filled),
            "points": [[p.x(), p.y()] for p in s.points], "text": s.text, "number": s.number,
            "text_color": s.text_color.name(QColor.NameFormat.HexArgb) if s.text_color is not None else None,
            "erasures": [[w, [[p.x(), p.y()] for p in pts]] for w, pts in s.erasures], "sticker": s.sticker,
            "solid": bool(s.solid), "angle": s.angle, "image": None}
     if s.image is not None and not s.image.isNull():
-        buf = QBuffer()
-        buf.open(QIODevice.OpenModeFlag.WriteOnly)
-        s.image.save(buf, "PNG")
-        out["image"] = base64.b64encode(bytes(buf.data())).decode("ascii")
+        key = s.image.cacheKey()   # меняется при любой правке картинки
+        if later is not None and key not in _IMAGE_TEXT:
+            later.append((out, QImage(s.image), key))
+        else:
+            out["image"] = image_text(s.image, key)
     return out
 
 

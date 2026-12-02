@@ -149,7 +149,7 @@
   "editor.restore": "Restore",
   "editor.save": "Save",
   "editor.save_dialog": "Save screenshot",
-  "editor.save_error": "Could not save the file:\n{path}",
+  "editor.save_error": "Could not save the file:\n{path}\n\nYour screenshot is safe, the editor stays open. Check that this folder is writable and the disk has free space, or save to another folder.",
   "editor.save_pdf": "Save as PDF…\tCtrl+Shift+P",
   "editor.save_tip": "Save to a file (Ctrl+S)",
   "editor.saved": "Saved: {path}",
@@ -234,5 +234,6 @@
   "editor.zoom_fit_tip": "Show the whole screenshot in the window (Ctrl+9)",
   "editor.zoom_in_tip": "Zoom in (Ctrl+plus, Ctrl+wheel up)",
   "editor.zoom_out_tip": "Zoom out (Ctrl+minus, Ctrl+wheel down)",
-  "editor.zoom_reset_tip": "Reset zoom to 100% (Ctrl+0)"
+  "editor.zoom_reset_tip": "Reset zoom to 100% (Ctrl+0)",
+  "editor.autosave_failed": "The screenshot file was not updated: the disk is full or the folder is not available. Save the screenshot somewhere else."
 }

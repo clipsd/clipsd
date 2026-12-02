@@ -97,6 +97,15 @@ def private_dir() -> str:
     return _private_dir
 
 
+def remove_private_dir() -> None:
+    """Выход программы (Clipshot.shutdown): своя временная папка снимков убирается. Программа выходит через os._exit,
+    и atexit не срабатывал (1.36.4, В6). XDG_RUNTIME_DIR не наша, её не трогаем."""
+    global _private_dir
+    path, _private_dir = _private_dir, None
+    if path and path != os.environ.get("XDG_RUNTIME_DIR") and os.path.basename(path).startswith("clipsd-"):
+        shutil.rmtree(path, ignore_errors=True)
+
+
 def _temp_png() -> str:
     """Новое имя файла в личной папке: номер процесса, счётчик и случайная часть (имя не угадать заранее; дополнение
     GNOME пишет файл только новым, существующий и ссылку не трогает)."""

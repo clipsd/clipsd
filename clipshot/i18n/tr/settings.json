@@ -21,7 +21,7 @@
   "settings.email_bad": "Bu bir e-posta adresine benzemiyor: name@gmail.com biçiminde bir adres gerekir.",
   "settings.email_checking": "E-posta denetleniyor…",
   "settings.email_failed": "Olmadı: {error}",
-  "settings.email_ok": "E-posta kabul edildi. Aşağıdaki “Kaydet”e tıklayın: MyMemory limiti günde 50.000 karakter olacak.",
+  "settings.email_ok": "E-posta kabul edildi. Aşağıdaki “Tamam” veya “Uygula” düğmesine tıklayın: MyMemory limiti günde 50.000 karakter olacak.",
   "settings.fmt_jpg": "JPEG (daha küçük boyut)",
   "settings.fmt_png": "PNG (kayıpsız)",
   "settings.format": "Biçim:",

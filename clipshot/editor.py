@@ -179,6 +179,9 @@ class Canvas(QWidget):
         self.band = None           # [начало, конец] обводимого прямоугольника, точки снимка
         self.band_done = None      # вызывается с прямоугольником после отпускания мыши
         self.press_notify = None   # вызывается с точкой нажатия (связь снимка со списком «Личные данные»), ничего не гасит
+        self.hover_notify = None   # вызывается с точкой под мышью без нажатых кнопок (закрытое место -> строка списка)
+        self.zoom_notify = None
+        self.double_notify = None   # 1.36.4: двойной щелчок по месту «Личные данные»: True, если переключено
         self.highlight = []        # рамки подсветки (наведение на строку списка «Личные данные»)
         self.words_key = None      # для какого снимка распознано (cacheKey): после обрезки или отмены распознаём заново
         self.text_sel = set()      # выделенные маркером слова (номера в порядке чтения)
@@ -237,6 +240,8 @@ class Canvas(QWidget):
         self.commit_text()          # открытое поле текста живёт в старом масштабе
         self.zoom = zoom
         self._apply_size()
+        if self.zoom_notify is not None:
+            self.zoom_notify()   # 1.36.4: кнопка у места «Личные данные» встаёт по новому масштабу
         self.update()
 
     def _edit_font(self, size):
@@ -905,7 +910,8 @@ class Canvas(QWidget):
         """Слова от распознавания (рамки в пикселях снимка) переводятся в точки холста."""
         from .ocr import Word
         self.words = [Word(w.text, QRectF(w.rect.x() / ratio, w.rect.y() / ratio,
-                                          w.rect.width() / ratio, w.rect.height() / ratio), w.line) for w in words]
+                                          w.rect.width() / ratio, w.rect.height() / ratio), w.line,
+                           getattr(w, "conf", None)) for w in words]
         self.words_key = self.base.cacheKey()
         self.text_sel = set()
         self.update()
@@ -944,10 +950,12 @@ class Canvas(QWidget):
         return best
 
     def selected_text(self) -> str:
+        from .hidden_text import visible_words
         from .ocr import words_text
         if not self.text_sel or not self.has_words():
             return ""
-        return words_text([self.words[i] for i in sorted(self.text_sel) if i < len(self.words)])
+        # 1.36.4: закрытое закраской, размытием или залитой фигурой в буфер не идёт (В1)
+        return words_text(visible_words(self, [self.words[i] for i in sorted(self.text_sel) if i < len(self.words)]))
 
     def select_all_text(self):
         if self.has_words():
@@ -1338,11 +1346,15 @@ class Canvas(QWidget):
         hit = self.shape_at(self._ep(event))
         if hit is not None and hit.kind in (TEXT, CALLOUT):
             self.edit_text(hit)
+        elif self.double_notify is not None and not self.band_mode and self.double_notify(self._ep(event)):
+            return   # 1.36.4: двойной щелчок по закрытому или открытому месту «Личные данные»: скрыть или открыть
         else:
             super().mouseDoubleClickEvent(event)
 
     def mouseMoveEvent(self, event):
         pos = self._ep(event)
+        if self.hover_notify is not None and not event.buttons():
+            self.hover_notify(pos)
         if self.band is not None:
             self.band[1] = pos
             self.update()
@@ -2901,13 +2913,29 @@ def _filter_ext(chosen: str, fallback: str) -> str:
     return fallback
 
 
+def _save_folder(cfg) -> str:
+    """Папка для «Сохранить»: save_dir; если её нет и создать нельзя (флешку вынули, сетевой диск отключён),
+    «Загрузки», затем домашняя папка (1.36.4, С7: раньше ошибка вылетала до окна выбора, сохранить было нельзя)."""
+    folder = os.path.expanduser(cfg.get("save_dir") or "~")
+    try:
+        os.makedirs(folder, exist_ok=True)
+        if os.access(folder, os.W_OK):
+            return folder
+    except OSError:
+        pass
+    for spare in ("~/Загрузки", "~/Downloads"):   # запасные папки не создаются, только уже существующие
+        spare = os.path.expanduser(spare)
+        if os.path.isdir(spare) and os.access(spare, os.W_OK):
+            return spare
+    return os.path.expanduser("~")
+
+
 def ask_save_path(parent, cfg, ext=None):
     """Куда сохранить снимок по кнопке «Сохранить»: окно выбора места (начинает с папки save_dir,
     по умолчанию «Загрузки»). Без вопроса (save_ask выключен): сразу в save_dir. None: отмена.
     1.36: в окне выбора есть формат PDF (ext="pdf": «Сохранить в PDF», он выбран сразу). Без вопроса формат PDF
     не берётся: по настройке save_format, PDF только по явному выбору."""
-    folder = os.path.expanduser(cfg.get("save_dir") or "~")
-    os.makedirs(folder, exist_ok=True)
+    folder = _save_folder(cfg)
     ext = ext if ext in SAVE_FILTERS else ("jpg" if cfg.get("save_format", "png") == "jpg" else "png")
     stem = datetime.datetime.now().strftime("Screenshot_%Y-%m-%d_%H-%M-%S")
     name = f"{stem}.{ext}"
@@ -3725,10 +3753,21 @@ class EditorWindow(QMainWindow):
         self.privacy_panel.closed.connect(self._privacy_closed)
         self.privacy_panel.manual_requested.connect(self._privacy_manual)
         self.privacy_panel.hovered.connect(self._privacy_hover)
+        self.privacy_panel.hovered_group.connect(self._privacy_hover_group)
+        self.privacy_panel.switched.connect(self._privacy_flash)
+        from .privacy_ui import PlaceButton
+        self.privacy_place = PlaceButton(self.canvas)   # 1.36.4: кнопка «Открыть/Скрыть» у места под мышью
+        self.privacy_place.restyle(palette(cfg))
+        self.privacy_place.on_click = self._privacy_place_click
+        self._privacy_row_rects = []   # рамки места строки или группы под мышью в списке
+        self._privacy_flashing = None
+        self.canvas.double_notify = self._privacy_double
+        self.canvas.zoom_notify = lambda: self._privacy_place_show(getattr(self, '_privacy_hot', -1))
         self.privacy_panel.tool_changed.connect(self._privacy_tool)
         self.privacy_panel.visibility_changed.connect(self._panel_visibility)
         self.canvas.band_done = self._privacy_band
         self.canvas.press_notify = self._privacy_press
+        self.canvas.hover_notify = self._privacy_hover_at
         self.privacy_session = None
         self.canvas.restored.connect(self._privacy_restored)
         middle = QHBoxLayout()   # снимок и справа от него панель «Личные данные» (когда открыта)
@@ -6059,8 +6098,12 @@ class EditorWindow(QMainWindow):
         self._set_bottom_compact(was)
         self._set_pin_shown(was_pin)
         bl.invalidate()
-        self._need_bottom = (full, compact)
-        self._need_bottom_pin = full_pin
+        # подпись размера слева («1920 × 1080 px») сжимается без предела (политика Ignored), поэтому в минимальную
+        # ширину строки не входит: для подписей кнопок место под неё добавляем сами, иначе они вытесняют её до «900»
+        # (30.11.2026). Самый узкий вид (значки) не меняется: от него зависит наименьшая ширина окна.
+        info_need = self.info.fontMetrics().horizontalAdvance("9999 × 9999 px") + 12
+        self._need_bottom = (full + info_need, compact)
+        self._need_bottom_pin = full_pin + info_need
         self._stage = self._row2_state = self._bottom_state = None   # вид выбирается заново при следующей подгонке
 
     def min_content_width(self) -> int:
@@ -6653,7 +6696,7 @@ class EditorWindow(QMainWindow):
             if tag is not None:
                 line = (tag,) + (line if isinstance(line, tuple) else (line,))
             out.append(Word(w.text, QRectF(w.rect.x() * sx + dx, w.rect.y() * sy + dy, w.rect.width() * sx,
-                                           w.rect.height() * sy), line))
+                                           w.rect.height() * sy), line, getattr(w, "conf", None)))
         return out
 
     def _privacy_image_source(self, shape) -> QImage:
@@ -6670,7 +6713,8 @@ class EditorWindow(QMainWindow):
         return out
 
     def _privacy_extra_passes(self) -> list:
-        """Дополнительные проходы распознавания, если карт и IBAN не нашлось (по порядку, до первой находки).
+        """Дополнительные проходы распознавания по порядку. 1.36.4: идут, пока проход не прочитал снимок (картинку)
+        хорошо (_privacy_read_good); найденное само их больше не останавливает (до 1.36.4: до первой карты или IBAN).
         1.36.1: экран: проход с усилением контраста (мелкий бледный текст банковских страниц).
         1.36.2 (слова владельца 24.11.2026 «не скрывает нормально», фото карты с телефона): на сером фото распознавание
         не видит ни строки, поэтому у фото два чёрно-белых прохода (тёмные знаки на светлом и светлые на тёмном), без
@@ -6691,21 +6735,84 @@ class EditorWindow(QMainWindow):
             steps += [(sh, ocr.PHOTO), (sh, ocr.PHOTO_LIGHT)]
         return steps
 
-    def _privacy_run(self, words, second: bool = False, left=None):
+    def _privacy_read_good(self, words, source: QImage = None) -> bool:
+        """Правило остановки дополнительных проходов (1.36.4, план поиска личных данных, шаг 2): проход прочитал картинку
+        хорошо (ocr.good_read: уверенность Tesseract известна, слов не меньше 8, медиана не ниже 80, нет неуверенных слов
+        с цифрами, текстоподобные места почти все под словами) и на ней нет почти верного номера карты или IBAN
+        (privacy.near_misses). source=None: снимок вместе со вставленными картинками, words в точках холста; иначе words
+        в пикселях source. У распознавания Windows уверенности нет: проходы идут все."""
+        from . import ocr, privacy
+        last = getattr(self, "_privacy_last_found", None)   # находки этих же слов (_privacy_run): find второй раз не нужен
+        found = last[1] if last is not None and last[0] is words else None
+        words = list(words or [])
+        if not any(getattr(w, "conf", None) is not None for w in words):
+            return False
+        try:
+            if source is None:
+                image = self._privacy_source()
+                scale = self.canvas.base.devicePixelRatio() or 1.0
+            else:
+                image, scale = source, 1.0
+            return ocr.good_read(ocr.read_quality(image, words, scale)) and not privacy.near_misses(words, found)
+        except Exception:   # noqa: BLE001 - оценка только экономит время; при сбое проходы идут, как раньше
+            return False
+
+    def _privacy_run(self, words, second: bool = False, left=None, own=None, clean: bool = False):
+        """Поиск по итогу очередного прохода распознавания. words: слова всех проходов вместе (merge_privacy_pass), own:
+        слова только этого прохода (первый проход: те же words); left: оставшиеся проходы (second=True); clean: проход
+        без чёрно-белого порога (контраст, модуль для фото), его слова чистые: документ ищется ещё и по словам первого
+        прохода вместе с ними (на фото удостоверения владельца первый проход и модуль вместе читают больше полей, чем
+        каждый отдельно; чёрно-белые проходы с сотнями мусорных слов к первому не добавляются).
+        1.36.4 (план поиска личных данных, шаг 2; проверяющий ChatGPT, круг 2): каждый проход ищется по своим словам,
+        находки всех проходов объединяются по местам (privacy.PassMerge): одно место даёт одну строку, берётся более
+        надёжный и полный вариант, уникальное каждого прохода остаётся. По словам всех проходов вместе ищется всё, кроме
+        документа: на фото удостоверения владельца (25.11.2026) мусорные слова чёрно-белых проходов в общей куче ломали
+        поиск документа. Найденная карта, IBAN или документ проходы больше не останавливают (на снимке могут быть и
+        другие данные), их останавливает только хорошее качество распознавания (_privacy_read_good)."""
         from . import privacy
         from . import i18n as _i18n
-        found = privacy.find(words, privacy.countries_hint(_i18n.current()))
+        hint = privacy.countries_hint(_i18n.current())
+        if not second or getattr(self, "_privacy_merge", None) is None:
+            self._privacy_merge = privacy.PassMerge()
+            self._privacy_owns = []
+        merge = self._privacy_merge
+        mine = list(words if own is None else own)
+        self._privacy_owns.append(mine)
+        found_mine = privacy.find(mine, hint)
+        self._privacy_last_found = (mine, found_mine)   # для near_misses (разбор кода В5: второй find по тем же словам)
+        merge.add(mine, found_mine)
+        if not second:
+            self._privacy_first = mine
+        if own is not None:
+            merge.add(words, [f for f in privacy.find(words, hint) if f.kind != privacy.DOC])
+        if own and clean:
+            pair = merge_privacy_pass(list(getattr(self, "_privacy_first", [])), own, "c")
+            merge.add(pair, [f for f in privacy.find(pair, hint) if f.kind == privacy.DOC])
         todo = list(left or []) if second else self._privacy_extra_passes()
-        if any(f.kind in (privacy.CARD, privacy.IBAN) and not f.maybe for f in found):
-            todo = [step for step in todo if isinstance(step, tuple)]   # проходы снимка до первой находки, картинок всегда
+        if not second and todo and self._privacy_read_good(mine):
+            todo = [step for step in todo if isinstance(step, tuple)]   # снимок прочитан хорошо: проходы картинок остаются
         if todo and self._privacy_second_pass(words, todo[0], todo[1:]):
             return
+        # документ узнал хотя бы один проход: значения документа ищутся и по словам остальных проходов (паспорт РФ
+        # 28.11.2026: название прочитал только модуль, кириллицу фамилии и места рождения только Tesseract)
+        doc_hint = None
+        for own_words in self._privacy_owns:
+            doc_hint = privacy.merge_hints(doc_hint, privacy.document_hint(own_words))
+        if doc_hint:
+            for own_words in self._privacy_owns:
+                merge.add(own_words, [f for f in privacy.find(own_words, hint, doc_hint=doc_hint)
+                                      if f.kind == privacy.DOC])
+        self._privacy_merge = None
+        words, found = merge.words, merge.findings
         source = self._privacy_source() if self._privacy_inserted_images() else None   # границы символов и на картинках
         fresh = []
         probe = PrivacySession(self.canvas, words, found, source)
         for i, f in enumerate(found):
             if not already_hidden(self.canvas, probe.rects_for(i)):
                 fresh.append(f)
+        self._privacy_hot = -1   # 1.36.4: номера мест прежнего поиска к новому списку не относятся
+        self._privacy_row_rects = []
+        self.privacy_place.drop_now()
         if not found:
             self.privacy_panel.show_empty()
             self.privacy_session = None
@@ -6724,9 +6831,9 @@ class EditorWindow(QMainWindow):
         """Дополнительное распознавание: mode=True с растяжением контраста и увеличением (мелкий серый текст банковских
         страниц), ocr.PHOTO / ocr.PHOTO_LIGHT чёрно-белое для фото (1.36.2); слова объединяются с прежними по положению.
         mode=(картинка, проход) (1.36.3): чёрно-белый проход по вставленной картинке в её разрешении, рамки переносятся
-        на холст по её месту (shape.rect()); у одной картинки проходы до первой находки на ней. rest: следующие проходы. True: проход запущен, результат придёт в
-        _privacy_run(second=True, left=rest)."""
-        from . import ocr, privacy
+        на холст по её месту (shape.rect()); у одной картинки проходы до первого хорошо прочитавшего её (1.36.4). rest:
+        следующие проходы. True: проход запущен, результат придёт в _privacy_run(second=True, left=rest, own=слова прохода)."""
+        from . import ocr
         if getattr(self, "_privacy_pass2", None) is not None or not self.ctx.config.get("privacy_second_pass", True):
             return False
         key = self._privacy_key()
@@ -6764,11 +6871,15 @@ class EditorWindow(QMainWindow):
             extra = [] if error else self._privacy_words(getattr(job, "words", []), **place)
             merged = merge_privacy_pass(list(words), extra, tag)   # новое к найденному, без повторов (по положению)
             left = list(rest)
-            if shape is not None and any(f.kind in (privacy.CARD, privacy.IBAN) and not f.maybe for f in privacy.find(extra)):
-                # на этой картинке карта найдена: второй чёрно-белый проход по ней не нужен (его соринки под номером
-                # мешали найти имя держателя), проходы других картинок идут
-                left = [step for step in left if not (isinstance(step, tuple) and step[0] is shape)]
-            self._privacy_run(merged, second=True, left=left)
+            # 1.36.4: остальные проходы этой картинки (или снимка) не нужны, только если этот проход прочитал её хорошо
+            # (_privacy_read_good); раньше их останавливала найденная карта или IBAN, а другие данные оставались открытыми
+            if not error and self._privacy_read_good(getattr(job, "words", []), source):
+                if shape is not None:
+                    left = [step for step in left if not (isinstance(step, tuple) and step[0] is shape)]
+                else:
+                    left = [step for step in left if isinstance(step, tuple)]
+            self._privacy_run(merged, second=True, left=left, own=extra,
+                              clean=mode not in (ocr.PHOTO, ocr.PHOTO_LIGHT))
         try:
             job = ocr.start(source, done, ocr.resolve_langs(self.ctx.config.get("ocr_langs")),
                             self.ctx.config.get("ocr_quality", "accurate"), enhance=mode)
@@ -6846,8 +6957,102 @@ class EditorWindow(QMainWindow):
     def _privacy_hover(self, index: int, on: bool):
         """Наведение на строку списка: место на снимке в рамке."""
         s = getattr(self, "privacy_session", None)
-        self.canvas.highlight = s.rect_union(index) if (on and s is not None) else []
+        self._privacy_row_rects = s.place_rects(index) if (on and s is not None) else []
+        self._privacy_show_highlight()
+
+    def _privacy_hover_group(self, indices, on: bool):
+        """1.36.4: наведение на свёрнутую группу мест документа («Данные паспорта», 12 мест): все её места в рамке."""
+        s = getattr(self, "privacy_session", None)
+        self._privacy_row_rects = [r for i in indices for r in s.place_rects(i)] if (on and s is not None) else []
+        self._privacy_show_highlight()
+
+    def _privacy_base_rects(self) -> list:
+        """Обычная рамка наведения: строка или группа под мышью в списке, иначе место под мышью на снимке."""
+        if self._privacy_row_rects:
+            return list(self._privacy_row_rects)
+        s = getattr(self, "privacy_session", None)
+        hot = getattr(self, "_privacy_hot", -1)
+        return s.place_rects(hot) if (s is not None and 0 <= hot < len(s.findings)) else []
+
+    def _privacy_show_highlight(self):
+        if self._privacy_flashing is None:   # пока рамка мигает, наведение только запоминается
+            self.canvas.highlight = self._privacy_base_rects()
+            self.canvas.update()
+
+    FLASH_MS = 120     # шаг мигания: 6 шагов (видно, нет, видно, нет, видно, нет) = 0,72 с
+    FLASH_STEPS = 6
+
+    def _privacy_flash(self, indices):
+        """1.36.4 (владелец 30.11.2026: «рамочка как бы помигать и исчезнуть»): место скрыто или открыто, рамка вокруг
+        него (у группы вокруг всех мест) мигает три раза и исчезает; мышь над местом: остаётся обычная рамка наведения."""
+        s = getattr(self, "privacy_session", None)
+        rects = [r for i in indices for r in s.place_rects(i)] if s is not None else []
+        if not rects:
+            return
+        timer = getattr(self, "_privacy_flash_timer", None)
+        if timer is None:
+            timer = QTimer(self)   # дочерний окну: удаляется вместе с ним
+            timer.setInterval(self.FLASH_MS)
+            timer.timeout.connect(self._privacy_flash_step)
+            self._privacy_flash_timer = timer
+        self._privacy_flashing = [rects, 0]
+        self.canvas.highlight = list(rects)
         self.canvas.update()
+        timer.start()
+
+    def _privacy_flash_step(self):
+        from PyQt6 import sip
+        if sip.isdeleted(self) or sip.isdeleted(self.canvas) or self._privacy_flashing is None:
+            return
+        rects, k = self._privacy_flashing
+        k += 1
+        if k >= self.FLASH_STEPS:
+            self._privacy_flash_stop()
+            return
+        self._privacy_flashing[1] = k
+        self.canvas.highlight = list(rects) if k % 2 == 0 else []
+        self.canvas.update()
+
+    def _privacy_flash_stop(self, restore: bool = True):
+        timer = getattr(self, "_privacy_flash_timer", None)
+        if timer is not None:
+            timer.stop()
+        self._privacy_flashing = None
+        if restore:
+            self._privacy_show_highlight()
+
+    def _privacy_place_click(self, i: int):
+        """Кнопка «Открыть/Скрыть» у места на снимке: одно нажатие переключает место, строка в списке обновляется."""
+        s = getattr(self, "privacy_session", None)
+        if s is None or not self.privacy_panel.isVisible() or not 0 <= i < len(s.findings):
+            return
+        self.privacy_panel.quick([i])
+        self._privacy_place_show(i)
+
+    def _privacy_double(self, pos) -> bool:
+        """Двойной щелчок по месту «Личные данные» на снимке: скрыть или открыть его (второй способ кнопки у места)."""
+        s = getattr(self, "privacy_session", None)
+        if s is None or not self.privacy_panel.isVisible():
+            return False
+        i = s.place_at(pos)
+        if i < 0:
+            return False
+        self.privacy_panel.quick([i])
+        self.privacy_panel.select_row(i)
+        self._privacy_place_show(i)
+        return True
+
+    def _privacy_place_show(self, i: int):
+        s = getattr(self, "privacy_session", None)
+        btn = getattr(self, "privacy_place", None)
+        if btn is None:
+            return
+        if s is None or i < 0 or not self.privacy_panel.isVisible():
+            btn.hide_soon()
+            return
+        hidden = s.modes[i] != "open" or s.custom[i]
+        avoid = [r for j in range(len(s.findings)) if j != i for r in s.rect_union(j)]
+        btn.show_at(i, s.place_rects(i), hidden, self.canvas.zoom, avoid)
 
     def _privacy_tool(self, tool: str):
         """«Открыть кусок» / «Скрыть кусок»: обводка мышью вместо обычных инструментов, пока кнопка нажата."""
@@ -6870,11 +7075,23 @@ class EditorWindow(QMainWindow):
         else:
             self.show_toast(tr("privacy.band_nothing"))
 
+    def _privacy_hover_at(self, pos):
+        """Мышь над закрытым местом на снимке: место в рамке, его строка в списке подсвечена и видна (владелец
+        28.11.2026: «при наведении на поле закрытое оно должно как-то подсвечиваться… посмотреть, где оно в списке»)."""
+        s = getattr(self, "privacy_session", None)
+        i = s.place_at(pos) if (s is not None and self.privacy_panel.isVisible()) else -1
+        if i == getattr(self, "_privacy_hot", -1):
+            return
+        self._privacy_hot = i
+        self.privacy_panel.hover_row(i)
+        self._privacy_show_highlight()
+        self._privacy_place_show(i)
+
     def _privacy_press(self, pos):
         """Щелчок по размытому месту на снимке: строка в списке выделена и показана."""
         s = getattr(self, "privacy_session", None)
         if s is not None and self.privacy_panel.isVisible():
-            i = s.finding_at(pos)
+            i = s.place_at(pos)
             self.privacy_panel.select_row(i)
 
     def _privacy_piece_key(self, tool: str):
@@ -6882,6 +7099,10 @@ class EditorWindow(QMainWindow):
             self.privacy_panel.set_tool("" if self.privacy_panel.tool == tool else tool, emit=True)
 
     def _privacy_closed(self):
+        self._privacy_flash_stop(restore=False)
+        self.privacy_place.drop_now()
+        self._privacy_row_rects = []
+        self._privacy_hot = -1
         self.canvas.highlight = []
         self.privacy_session = None
         self._refit_after_panel()
@@ -7579,11 +7800,15 @@ class EditorWindow(QMainWindow):
             cfg = dict(cfg, snapshot_size="full")
         return cfg
 
-    def _update_autosave(self, image: QImage):
-        """Снимок уже сохранён автоматически: после правок файл обновляется готовой картинкой."""
+    def _update_autosave(self, image: QImage) -> bool:
+        """Снимок уже сохранён автоматически: после правок файл обновляется готовой картинкой. False: записать не
+        удалось (нет места, папка недоступна; прежний файл цел), человеку сказано (1.36.4, В4)."""
         path = getattr(self, "autosave_path", None)
         if path and self.canvas.modified:
-            hidpi.save_image(image, path, self.export_config(), getattr(self, "autosave_quality", None))
+            if not hidpi.save_image(image, path, self.export_config(), getattr(self, "autosave_quality", None)):
+                self.show_toast(tr("editor.autosave_failed"))
+                return False
+        return True
 
     def copy_shortcut(self):
         """Ctrl+C: в режиме текста копирует выделенный текст, иначе снимок."""
@@ -7600,7 +7825,8 @@ class EditorWindow(QMainWindow):
         """Скопировать снимок с пометками; окно остаётся открытым, всплывает сообщение."""
         image = self.render_image()
         self._copy_image(image)
-        self._update_autosave(image)
+        if not self._update_autosave(image):
+            return                    # файл снимка не обновлён: окно по-прежнему спросит о несохранённом (В4)
         self.exported = True          # без новых правок окно закроется без вопроса
         self.show_toast(tr("editor.copied_toast"))
 
@@ -7629,7 +7855,8 @@ class EditorWindow(QMainWindow):
     def copy_and_close(self):
         image = self.render_image()
         self._copy_image(image)
-        self._update_autosave(image)
+        if not self._update_autosave(image):
+            return   # файл снимка не обновлён: окно остаётся, правки не теряются (В4)
         self.exported = True
         self.close()
 
@@ -7742,10 +7969,12 @@ class EditorWindow(QMainWindow):
             self.show_toast(tr("pechat.failed"))
 
     def closeEvent(self, event):
+        if getattr(self, "_privacy_flash_timer", None) is not None:
+            self._privacy_flash_timer.stop()   # 1.36.4: мигание рамки не обращается к закрытому окну
         if self.canvas.text_edit is not None:
-            self.canvas.cancel_text()
-            event.ignore()
-            return
+            # 1.36.4 (С6): крестик или Alt+F4 во время набора: набранное становится пометкой, дальше обычный вопрос
+            # «Сохранить?» (раньше cancel_text() стирал набранное, а окно оставалось)
+            self.canvas.commit_text()
         quitting = getattr(self.ctx, "_update_quitting", False) is True and self.restart_written
         if self.canvas.modified and not self.exported and not quitting:
             # 1.36.3: при выходе для обновления записанное окно закрывается без вопроса (после перезапуска откроется снова)

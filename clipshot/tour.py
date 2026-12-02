@@ -5,9 +5,10 @@
 """Вводный курс: окно редактора затемняется, по очереди подсвечиваются блоки с пояснением."""
 
 from PyQt6.QtCore import QEvent, QPoint, QRect, QRectF, QSize, Qt, pyqtSignal
-from PyQt6.QtGui import QColor, QFontMetrics, QPainter, QPainterPath, QPen
+from PyQt6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPen
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
+from . import i18n
 from .i18n import tr
 
 from .themes import BLUE_BUTTON, BLUE_BUTTON_BORDER, BLUE_BUTTON_HOVER, LINK   # 1.32: белый текст на синем 5,8:1
@@ -34,6 +35,7 @@ QPushButton#tourAction:hover { background: transparent; color: %(hover)s; }
 # в тёмной теме светлый, и кнопки языков, «Назад», «Пропустить» были почти белыми на белом (19.11.2026).
 
 
+CARD_WIDTH = 400   # обычная ширина карточки шага
 LANGUAGE_STEP = "language"   # пометка шага выбора языка в таблице шагов
 
 
@@ -97,7 +99,7 @@ class Tour(QWidget):
         self.card = QFrame(self)
         self.card.setObjectName("tourCard")
         self.card.setStyleSheet(CARD_STYLE)
-        self.card.setFixedWidth(400)
+        self.card.setFixedWidth(CARD_WIDTH)
         box = QVBoxLayout(self.card)
         box.setContentsMargins(18, 14, 18, 14)
         box.setSpacing(8)
@@ -184,6 +186,21 @@ class Tour(QWidget):
         self._fill_languages()
         box.addWidget(self.lang_row)
 
+    def _language_card_width(self) -> int:
+        """Ширина карточки, при которой каждое название языка видно целиком (жирным, как у выбранной кнопки): четыре
+        столбца кнопок с флагом, промежутки сетки и поля карточки. Не уже обычной карточки."""
+        font = QFont(self.font())
+        font.setPixelSize(13)
+        font.setBold(True)
+        metrics = QFontMetrics(font)
+        widest = max(metrics.horizontalAdvance(button.text()) for code, button in self.lang_buttons.items()
+                     if code != i18n.AUTO and button.text())
+        column = widest + 24 + 6 + 8 + 2 + 8   # текст, флаг 24, отступ флага, поля 4+4, рамка, запас
+        grid = self.lang_row.layout()
+        margins = self.card.layout().contentsMargins()
+        need = 4 * column + 3 * grid.horizontalSpacing() + margins.left() + margins.right()
+        return max(CARD_WIDTH, need)
+
     def _fill_languages(self):
         from . import language
         chosen = language.current_choice(self.editor.ctx)
@@ -235,6 +252,8 @@ class Tour(QWidget):
         self.title.setText(title)
         self.text.setText(text)
         self.lang_row.setVisible(is_language)
+        # 30.11.2026: на шаге языка карточка шире, если названия языков («Українська», «Português») иначе обрезаются
+        self.card.setFixedWidth(self._language_card_width() if is_language else CARD_WIDTH)
         self.back.setVisible(self.index > 0)   # на первом шаге «Назад» нет, а не бледная отключённая кнопка
         self.next.setText(tr("tour.finish") if self.index == len(self.steps) - 1 else tr("tour.next"))
         # Высота карточки по переносам строк (у QLabel с переносом сам adjustSize её не угадывает).

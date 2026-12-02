@@ -1,4 +1,6 @@
 {
+  "notifications.config_broken": "Ayarlar dosyası bozulmuştu",
+  "notifications.config_broken_sub": "Ayarlar varsayılana sıfırlandı. Eski dosya yanında config.json.broken adıyla saklandı",
   "notifications.empty": "Yeni bildirim yok",
   "notifications.read_all": "Tümünü okundu say",
   "notifications.title": "Bildirimler",

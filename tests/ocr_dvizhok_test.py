@@ -62,14 +62,15 @@ def fake_factory(tess_langs, win_stderr):
     return fake_run
 
 
-real = (ocr.subprocess.run, sys.platform, ocr.find_tesseract, sysenv._system_dir)
+real = (ocr._run_child, sys.platform, ocr.find_tesseract, sysenv._system_dir)
 SYSDIR = os.path.join(os.path.abspath(os.sep), "Windows", "System32")
 
 
 def recognize(tess, tess_langs, win_stderr):
     """OcrJob.run() как на Windows: tess None = Tesseract не найден."""
     calls.clear()
-    ocr.subprocess.run = fake_factory(tess_langs, win_stderr)
+    fake = fake_factory(tess_langs, win_stderr)
+    ocr._run_child = lambda cmd, timeout, **kw: fake(cmd, timeout=timeout, **kw)   # процессы идут через _run_child
     ocr.find_tesseract = lambda: tess
     sysenv._system_dir = lambda: SYSDIR
     sys.platform = "win32"
@@ -81,7 +82,7 @@ def recognize(tess, tess_langs, win_stderr):
         job.done.connect(lambda t, e: got.update(text=t, error=e))
         job.run()
     finally:
-        ocr.subprocess.run, sys.platform, ocr.find_tesseract, sysenv._system_dir = real
+        ocr._run_child, sys.platform, ocr.find_tesseract, sysenv._system_dir = real
     return job, got
 
 

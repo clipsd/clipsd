@@ -1,4 +1,6 @@
 {
+  "notifications.config_broken": "Plik ustawień był uszkodzony",
+  "notifications.config_broken_sub": "Przywrócono ustawienia domyślne. Poprzedni plik zachowano obok jako config.json.broken",
   "notifications.empty": "Brak nowych powiadomień",
   "notifications.read_all": "Oznacz wszystkie jako przeczytane",
   "notifications.title": "Powiadomienia",

@@ -149,7 +149,7 @@
   "editor.restore": "Відновити",
   "editor.save": "Зберегти",
   "editor.save_dialog": "Зберегти знімок",
-  "editor.save_error": "Не вдалося зберегти файл:\n{path}",
+  "editor.save_error": "Не вдалося зберегти файл:\n{path}\n\nЗнімок на місці, редактор відкритий. Перевірте, що в цю папку можна записувати і на диску є місце, або збережіть в іншу папку.",
   "editor.save_pdf": "Зберегти в PDF…\tCtrl+Shift+P",
   "editor.save_tip": "Зберегти у файл (Ctrl+S)",
   "editor.saved": "Збережено: {path}",
@@ -234,5 +234,6 @@
   "editor.zoom_fit_tip": "Показати весь знімок у вікні (Ctrl+9)",
   "editor.zoom_in_tip": "Збільшити масштаб (Ctrl+плюс, Ctrl+колесо вгору)",
   "editor.zoom_out_tip": "Зменшити масштаб (Ctrl+мінус, Ctrl+колесо вниз)",
-  "editor.zoom_reset_tip": "Повернути масштаб 100% (Ctrl+0)"
+  "editor.zoom_reset_tip": "Повернути масштаб 100% (Ctrl+0)",
+  "editor.autosave_failed": "Файл знімка не оновлено: немає місця на диску або папка недоступна. Збережіть знімок в інше місце."
 }

@@ -21,7 +21,7 @@
   "settings.email_bad": "Cela ne ressemble pas à une adresse e-mail : il faut une adresse du type nom@gmail.com.",
   "settings.email_checking": "Vérification de l'e-mail…",
   "settings.email_failed": "Échec : {error}",
-  "settings.email_ok": "E-mail accepté. Cliquez sur « Enregistrer » en bas : la limite MyMemory passera à 50 000 caractères par jour.",
+  "settings.email_ok": "E-mail accepté. Cliquez sur « OK » ou « Appliquer » en bas : la limite MyMemory passera à 50 000 caractères par jour.",
   "settings.fmt_jpg": "JPEG (plus léger)",
   "settings.fmt_png": "PNG (sans perte)",
   "settings.format": "Format :",

@@ -39,7 +39,7 @@
   "app.preview_build": "Test sürümü",
   "app.record_hotkey": "Ekran kaydı: {hotkey} tuşlarına basın. Oturumu kapatıp yeniden açtıktan sonra “Video kaydet” düğmesi ekran kaydı penceresini kendisi açacak.",
   "app.record_snipping": "Ekran kaydı: Ekran Alıntısı Aracı'nı açın ve video kaydını seçin",
-  "app.save_failed": "Ekran görüntüsü kaydedilemedi: {path}",
+  "app.save_failed": "Ekran görüntüsü kaydedilemedi: {path}. Başka bir klasör seçin veya bu klasöre yazılabildiğini kontrol edin.",
   "app.saved": "Ekran görüntüsü kaydedildi: {path}",
   "app.tray_click": "simgeye tıklama",
   "app.tray_tip": "ClipSD: alan yakala ({hotkey})",
@@ -65,5 +65,6 @@
   "app.menu_sec_tools": "Araçlar",
   "app.menu_learn": "Öğren",
   "app.menu_help": "Yardım",
-  "app.restored": "Güncellemeden sonra yeniden açıldı: {n} ekran görüntüsü."
+  "app.restored": "Güncellemeden sonra yeniden açıldı: {n} ekran görüntüsü.",
+  "app.restored_session": "Geçen seferden kaydedilmemiş olanlar yeniden açıldı: {n} ekran görüntüsü."
 }

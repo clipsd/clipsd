@@ -68,8 +68,10 @@ def _selfcheck(report_path):
         problems = stickers.selfcheck()   # 1.36: emoji of the Sticker tool (Twemoji SVG files + QtSvg) are inside the build
         if problems:
             raise AssertionError("\n".join(problems))
+        from clipshot import privacy_rules   # 1.36.4: python-stdnum and phonenumbers are inside the build and work
         text = (f"ClipSD {clipshot.__version__} selfcheck ok (PyQt6 {PYQT_VERSION_STR}, cryptography {crypto},"
-                f" signature ok, certifi {certs})\n" + "\n".join(lines) + f"\nbuild: {kind}\n")   # build.ps1 and the workflows check it
+                f" signature ok, certifi {certs})\n" + "\n".join(lines) + "\n" + privacy_rules.selfcheck_line()
+                + f"\nbuild: {kind}\n")   # build.ps1 and the workflows check it
         code = 0
     except BaseException:  # noqa: BLE001 (windowed exe: an uncaught error would open a dialog)
         import traceback

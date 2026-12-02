@@ -391,6 +391,18 @@ def test_network_rules():
     check([c["name"] for c in usable] == ["wlp2s0", "enp3s0"],
           f"домашний адрес: Wi-Fi, потом кабель; без docker, VPN, Tailscale, WireGuard ({[c['name'] for c in usable]})")
     check(phone.network_of(usable[0]) == "192.168.1.0/24", "подсеть домашнего адреса")
+    wifi = {"ip": "192.168.50.132", "prefix": 24, "name": "wlx0", "kind": "wifi"}
+    cable = {"ip": "192.168.50.139", "prefix": 24, "name": "enp7s0", "kind": "ethernet"}
+    other = {"ip": "10.0.0.5", "prefix": 24, "name": "wlp9", "kind": "wifi"}
+    pick = lambda found, route: [c["ip"] for c in phone.prefer_route(found, route)]
+    check(pick([wifi, cable], "192.168.50.139") == ["192.168.50.139", "192.168.50.132"],
+          "кабель и Wi-Fi в одной сети: первым адрес карты маршрута по умолчанию")
+    check(pick([other, wifi, cable], "192.168.50.139") == ["10.0.0.5", "192.168.50.139", "192.168.50.132"],
+          "другие сети остаются на своих местах")
+    check(pick([wifi, cable], "") == ["192.168.50.132", "192.168.50.139"]
+          and pick([wifi, cable], "10.9.9.9") == ["192.168.50.132", "192.168.50.139"],
+          "нет маршрута или он не среди адресов: порядок прежний")
+    check(isinstance(phone.route_source_ip(), str), "адрес маршрута по умолчанию: строка, без исключений")
     cmd = phone.linux_firewall_command("ufw", "192.168.1.0/24")
     check(cmd.startswith("sudo ufw allow proto tcp from 192.168.1.0/24 to any port 8765:8767"),
           "ufw: одна команда, только своя подсеть и свои порты")

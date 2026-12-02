@@ -1770,7 +1770,8 @@ class TranslateLayer(TranslateMixin, QWidget):
     # --- вид «Карточкой»: отдельное окошко ---------------------------------------------------------
 
     def _tr_new_float(self, rect: QRect):
-        crop = self.canvas.base.copy(self._tr_phys(QRectF(rect)))
+        from .hidden_text import masked_crop
+        crop = masked_crop(self.canvas, self._tr_phys(QRectF(rect)))   # 1.36.4: закрытое не уходит в перевод (В1)
         win = FloatingTranslation(crop, self._tr_scale(), QRect(self.mapToGlobal(rect.topLeft()), rect.size()),
                                   self.tr_cfg, self.tr_save, view="card", owner=self, source=QRect(rect))
         self.floats.append(win)
@@ -2000,7 +2001,8 @@ class TranslateLayer(TranslateMixin, QWidget):
         return self.canvas.base
 
     def _tr_crop_image(self, region: QRect):
-        return self.canvas.base.copy(self._tr_phys(QRectF(region)))
+        from .hidden_text import masked_crop
+        return masked_crop(self.canvas, self._tr_phys(QRectF(region)))   # 1.36.4: закрытое не уходит в перевод (В1)
 
     def _tr_orig(self, p, target, region):
         p.drawImage(target, self.canvas.base, QRectF(self._tr_phys(QRectF(region))))

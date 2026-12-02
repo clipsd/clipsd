@@ -39,7 +39,7 @@
   "app.preview_build": "Versión preliminar",
   "app.record_hotkey": "Grabación de pantalla: pulse {hotkey}. Después de cerrar sesión y volver a entrar, el botón «Grabar vídeo» abrirá por sí solo la ventana de grabación de pantalla.",
   "app.record_snipping": "Grabación de pantalla: abra «Recortes» y elija la grabación de vídeo",
-  "app.save_failed": "No se pudo guardar la captura: {path}",
+  "app.save_failed": "No se pudo guardar la captura: {path}. Elige otra carpeta o comprueba que se puede escribir en esta.",
   "app.saved": "Captura guardada: {path}",
   "app.tray_click": "clic en el icono",
   "app.tray_tip": "ClipSD: capturar un área ({hotkey})",
@@ -65,5 +65,6 @@
   "app.menu_sec_tools": "Herramientas",
   "app.menu_learn": "Aprender",
   "app.menu_help": "Ayuda",
-  "app.restored": "Reabiertas tras la actualización: {n} captura(s)."
+  "app.restored": "Reabiertas tras la actualización: {n} captura(s).",
+  "app.restored_session": "Se reabrió lo no guardado de la última vez: {n} captura(s)."
 }

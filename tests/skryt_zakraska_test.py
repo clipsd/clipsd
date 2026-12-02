@@ -54,7 +54,10 @@ SNAP_DIR = os.path.join(TMP, "Snaps")
 os.makedirs(SAVE_DIR, exist_ok=True)
 os.makedirs(SNAP_DIR, exist_ok=True)
 a.config.update(dict(tour_done=True, theme_chosen=True, tour_selector_done=True, auto_save=True,
-                     save_dir=SAVE_DIR, snapshots_dir=SNAP_DIR, save_ask=False))
+                     save_dir=SAVE_DIR, snapshots_dir=SNAP_DIR, save_ask=False,
+                     # 1.36.4: найденная карта больше не останавливает дополнительные проходы распознавания (план поиска
+                     # личных данных, шаг 2); здесь проверяется заливка по готовым словам, итог нужен сразу
+                     privacy_second_pass=False))
 TEXT = "4111 1111 1111 1111"
 CARD = QRect(18, 40, 200, 26)
 

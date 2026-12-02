@@ -71,6 +71,76 @@ def win_tag(langs: str) -> str:
     main = next((c for c in codes if c != "eng"), codes[0] if codes else "eng")
     return WIN_TAGS.get(main, "en-US")
 last_info = ""   # Windows: каким языком распознавало и сколько строк нашло (для проверки и разбора сбоев)
+
+# 1.36.4 (разбор кода 30.11.2026, В6): запущенные процессы распознавания (Tesseract, PowerShell) и их временные папки с
+# картинкой. Программа выходит через os._exit (exitutil.quick_exit): блоки finally рабочих потоков не выполняются,
+# Tesseract доделывал работу сам после закрытия ClipSD, а копия снимка без закраски оставалась во временной папке.
+# stop_children() при выходе (Clipshot.shutdown) останавливает процессы и убирает папки.
+_children = set()
+_child_folders = set()
+_children_lock = threading.Lock()
+_stopping = False
+
+
+def _run_child(args, timeout, **kw) -> subprocess.CompletedProcess:
+    """Как run из subprocess с capture_output=True и timeout, но процесс записан в _children, пока
+    работает: stop_children() может его остановить. После stop_children() новые процессы не запускаются (OSError)."""
+    with _children_lock:
+        if _stopping:
+            raise OSError("ClipSD is exiting")
+        env = kw.pop("env", None) or child_env()   # окружение без библиотек сборки (frozen_env_test)
+        proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                stdin=kw.pop("stdin", None), env=env, **kw)
+        _children.add(proc)
+    try:
+        try:
+            out, err = proc.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.communicate()
+            raise
+    finally:
+        with _children_lock:
+            _children.discard(proc)
+    return subprocess.CompletedProcess(args, proc.returncode, out, err)
+
+
+def _child_folder() -> str:
+    """Временная папка для картинки распознавания, записана в _child_folders до своей уборки."""
+    with _children_lock:   # проверка и создание под замком: stop_children либо увидит папку, либо её не будет
+        if _stopping:
+            raise OcrError("ocr.err_prepare")   # программа выходит: картинку больше не пишем
+        folder = tempfile.mkdtemp(prefix="clipsd-ocr-")
+        _child_folders.add(folder)
+    return folder
+
+
+def _drop_folder(folder: str) -> None:
+    shutil.rmtree(folder, ignore_errors=True)
+    with _children_lock:
+        _child_folders.discard(folder)
+
+
+def stop_children(wait: float = 2.0) -> int:
+    """Выход из программы: остановить запущенные процессы распознавания и убрать их временные папки. Новые процессы
+    после этого не запускаются. Возвращает число остановленных процессов."""
+    global _stopping
+    with _children_lock:
+        _stopping = True
+        procs, folders = list(_children), list(_child_folders)
+    for proc in procs:
+        try:
+            proc.kill()
+        except OSError:
+            pass
+    for proc in procs:
+        try:
+            proc.wait(timeout=wait)
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+    for folder in folders:
+        _drop_folder(folder)
+    return len(procs)
 _found = threading.local()   # .help: подсказка последнего распознавания в этом потоке (Windows взял не тот язык)
 TIMEOUT = 90            # секунд на одно распознавание
 MAX_PIXELS = 24_000_000  # после увеличения: больше не нужно, Tesseract только замедлится
@@ -270,8 +340,7 @@ def engine_name() -> str:
 
 def tesseract_langs(exe) -> set:
     try:
-        out = subprocess.run([exe, "--list-langs"], capture_output=True, text=True, timeout=20, env=child_env(),
-                             **_no_window())
+        out = _run_child([exe, "--list-langs"], 20, text=True, env=child_env(), **_no_window())
     except (OSError, subprocess.TimeoutExpired):
         return set()
     return {line.strip() for line in (out.stdout + out.stderr).splitlines()[1:] if line.strip()}
@@ -361,11 +430,14 @@ def tidy(text: str) -> str:
 
 
 class Word:
-    """Распознанное слово: текст, рамка в пикселях исходной картинки, ключ строки (слова одной строки рядом)."""
-    __slots__ = ("text", "rect", "line")
+    """Распознанное слово: текст, рамка в пикселях исходной картинки, ключ строки (слова одной строки рядом).
+    conf (1.36.4, план поиска личных данных, шаг 2): уверенность распознавания 0-100, если движок её даёт (Tesseract,
+    столбец conf в tsv); None: не известна (Windows.Media.Ocr, слова тестов). По ней «Скрыть личные данные» решает,
+    нужны ли дополнительные проходы (privacy.pass_quality)."""
+    __slots__ = ("text", "rect", "line", "conf")
 
-    def __init__(self, text: str, rect: QRectF, line):
-        self.text, self.rect, self.line = text, rect, line
+    def __init__(self, text: str, rect: QRectF, line, conf=None):
+        self.text, self.rect, self.line, self.conf = text, rect, line, conf
 
     def __repr__(self):
         return f"Word({self.text!r}, {self.line})"
@@ -490,7 +562,7 @@ def layout(words):
     for bi, block in enumerate(_order(segs, unit)):
         for li, sg in enumerate(block):
             for w in sorted(sg.words, key=lambda w: w.rect.left()):
-                out.append(Word(w.text, w.rect, (bi, li)))
+                out.append(Word(w.text, w.rect, (bi, li), getattr(w, "conf", None)))
     return out
 
 
@@ -509,7 +581,7 @@ def _parse_tsv(tsv: str, scale_x: float, scale_y: float):
         if conf < 0 or (conf < 30 and re.fullmatch(r"[|_~`'\".,:;-]", text)):
             continue   # одиночный мусорный знак с низкой уверенностью: рамки окон, линии
         words.append(Word(text, QRectF(left / scale_x, top / scale_y, width / scale_x, height / scale_y),
-                          (cols[1], cols[2], cols[3], cols[4])))
+                          (cols[1], cols[2], cols[3], cols[4]), conf))
     return words
 
 
@@ -522,8 +594,8 @@ def _run_tesseract(exe, path, langs, psm: str = "3") -> str:
     if not use:
         raise OcrError("ocr.err_no_langs", install_help("missing"))
     try:
-        out = subprocess.run([exe, path, "stdout", "-l", "+".join(use), "--psm", psm, "tsv"],
-                             capture_output=True, timeout=TIMEOUT, env=child_env(), **_no_window())
+        out = _run_child([exe, path, "stdout", "-l", "+".join(use), "--psm", psm, "tsv"], TIMEOUT, env=child_env(),
+                         **_no_window())
     except subprocess.TimeoutExpired:
         raise OcrError("ocr.err_timeout")
     except OSError as exc:
@@ -632,10 +704,9 @@ def _powershell(script_text: str, env: dict = None, timeout: int = None) -> subp
         exe = powershell_exe()
         child = dict(os.environ)
         child.update(env or {})
-        return subprocess.run([exe, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
-                               "-EncodedCommand", encoded_command(script_text)],
-                              stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout or TIMEOUT, env=child,
-                              **_no_window())
+        return _run_child([exe, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
+                           "-EncodedCommand", encoded_command(script_text)],
+                          timeout or TIMEOUT, stdin=subprocess.DEVNULL, env=child, **_no_window())
     except subprocess.TimeoutExpired:
         raise OcrError("ocr.err_timeout")
     except OSError as exc:
@@ -1043,6 +1114,94 @@ PHOTO_SHARE = 0.55     # меньше: снимок похож на фото, ч
 SCREEN_SHARE = 0.8     # больше: чистый экран, чёрно-белые проходы не нужны вовсе
 
 
+# 1.36.4 (план поиска личных данных, шаг 2): качество распознавания всего снимка. Дополнительные проходы «Скрыть
+# личные данные» больше не останавливаются оттого, что найден один вид данных (карта, IBAN, документ): на снимке могут
+# быть и другие. Они не нужны, только когда основное распознавание прочитало снимок хорошо (read_quality, good_read).
+TEXT_CELL = 16          # клетка поиска текстоподобных мест, точки картинки
+TEXT_RANGE = 48         # клетка текстоподобная: разница самой тёмной и самой светлой точки не меньше (бледный #a0a0a0 на
+                        # белом даёт ~95, ровный фон и мягкие тени меньше 20)
+GOOD_MIN_WORDS = 8      # хорошее распознавание: слов не меньше
+GOOD_MEDIAN_CONF = 80   # медианная уверенность Tesseract (слова от двух букв или цифр) не ниже
+GOOD_DIGIT_CONF = 60    # ни одного слова с цифрами (возможный номер) уверенностью ниже
+GOOD_UNCOVERED = 0.25   # текстоподобных клеток вне слов не больше этой доли (бледные строки, которых распознавание не
+                        # увидело вовсе, фото внутри экрана)
+
+
+class ReadQuality:
+    """Итог read_quality: words: слов; conf: известна ли уверенность (Tesseract); median: медианная уверенность;
+    low_digits: слов с цифрами и уверенностью ниже GOOD_DIGIT_CONF; cells: текстоподобных клеток; uncovered: их доля вне
+    слов."""
+    __slots__ = ("words", "conf", "median", "low_digits", "cells", "uncovered")
+
+    def __init__(self, **kw):
+        for k in self.__slots__:
+            setattr(self, k, kw.get(k))
+
+    def __repr__(self):
+        return ("ReadQuality(words=%s median=%s low_digits=%s cells=%s uncovered=%.2f)"
+                % (self.words, self.median, self.low_digits, self.cells, self.uncovered or 0.0))
+
+
+def text_cells(image: QImage, cell: int = TEXT_CELL) -> list:
+    """Текстоподобные клетки картинки: [(x, y)] левых верхних углов клеток cell x cell, где разница самой тёмной и самой
+    светлой точки не меньше TEXT_RANGE. Смотрится каждая вторая строка: буквы выше двух точек, а время вдвое меньше
+    (полный экран 1920x1080 около 0,1 с)."""
+    g = image.convertToFormat(QImage.Format.Format_Grayscale8)
+    w, h = g.width(), g.height()
+    if w < cell or h < cell:
+        return []
+    cols = w // cell
+    out = []
+    for cy in range(h // cell):
+        lo = [255] * cols
+        hi = [0] * cols
+        for y in range(cy * cell, cy * cell + cell, 2):
+            row = bytes(g.constScanLine(y).asarray(w))
+            for cx in range(cols):
+                part = row[cx * cell:cx * cell + cell]
+                a, b = min(part), max(part)
+                if a < lo[cx]:
+                    lo[cx] = a
+                if b > hi[cx]:
+                    hi[cx] = b
+        out.extend((cx * cell, cy * cell) for cx in range(cols) if hi[cx] - lo[cx] >= TEXT_RANGE)
+    return out
+
+
+def read_quality(image: QImage, words, scale: float = 1.0, cells=None) -> ReadQuality:
+    """Насколько хорошо распознавание прочитало картинку. words: слова с рамками в точках картинки, умноженных на
+    scale (слова холста при снимке с масштабом экрана 2: scale=2). cells: готовые text_cells(image)."""
+    words = list(words or [])
+    confs = [w.conf for w in words if getattr(w, "conf", None) is not None]
+    sure = sorted(w.conf for w in words if getattr(w, "conf", None) is not None
+                  and sum(ch.isalnum() for ch in w.text) >= 2)
+    low = sum(1 for w in words if getattr(w, "conf", None) is not None and w.conf < GOOD_DIGIT_CONF
+              and sum(ch.isdigit() for ch in w.text) >= 2)
+    cells = text_cells(image) if cells is None else cells
+    covered = set()
+    for wd in words:
+        r = wd.rect
+        hh = max(2.0, r.height() * scale)
+        x0, x1 = r.left() * scale - 0.5 * hh, r.right() * scale + 0.5 * hh
+        y0, y1 = r.top() * scale - 0.3 * hh, r.bottom() * scale + 0.3 * hh
+        for cx in range(max(0, int(x0 // TEXT_CELL)), int(x1 // TEXT_CELL) + 1):
+            for cy in range(max(0, int(y0 // TEXT_CELL)), int(y1 // TEXT_CELL) + 1):
+                covered.add((cx * TEXT_CELL, cy * TEXT_CELL))
+    out = sum(1 for c in cells if c not in covered)
+    return ReadQuality(words=len(words), conf=bool(confs), median=sure[len(sure) // 2] if sure else None,
+                       low_digits=low, cells=len(cells), uncovered=out / len(cells) if cells else 0.0)
+
+
+def good_read(q: ReadQuality) -> bool:
+    """Правило остановки дополнительных проходов «Скрыть личные данные» (1.36.4): распознавание хорошее, если уверенность
+    известна (Tesseract; у распознавания Windows её нет, там проходы идут все, как до 1.36.4), слов не меньше
+    GOOD_MIN_WORDS, медианная уверенность не ниже GOOD_MEDIAN_CONF, нет слов с цифрами уверенностью ниже GOOD_DIGIT_CONF
+    и текстоподобных мест вне слов не больше GOOD_UNCOVERED. Почти верные номера карты и IBAN проверяет вызывающий
+    (privacy.near_misses): при них проходы тоже идут."""
+    return bool(q.conf and q.words >= GOOD_MIN_WORDS and q.median is not None and q.median >= GOOD_MEDIAN_CONF
+                and q.low_digits == 0 and q.uncovered <= GOOD_UNCOVERED)
+
+
 def looks_like_photo(image: QImage) -> bool:
     """Снимок похож на фото, а не на экран (1.36.2): см. photo_share."""
     return photo_share(image) < PHOTO_SHARE
@@ -1063,7 +1222,7 @@ def merge_words(base, extra, tag="x") -> list:
             # свои ключи строк у слов второго прохода (проверка 1.36.2, находка 7): иначе layout() склеивал строку
             # первого прохода и другую строку второго с тем же номером («DEBIT 4111 1111 MONOBANK 1111»)
             line = w.line if isinstance(w.line, tuple) else (w.line,)
-            out.append(Word(w.text, w.rect, (tag,) + line))   # tag: свой у каждого прохода
+            out.append(Word(w.text, w.rect, (tag,) + line, getattr(w, "conf", None)))   # tag: свой у каждого прохода
     return layout(out)
 
 
@@ -1082,7 +1241,7 @@ def recognize_words(image: QImage, langs: str = DEFAULT_LANGS, quality: str = "a
 
 
 def _windows_words(image: QImage, quality: str, langs: str, enhance: bool = False):
-    folder = tempfile.mkdtemp(prefix="clipsd-ocr-")
+    folder = _child_folder()
     try:
         path = os.path.join(folder, "image.png")
         img = _prepare_windows(image, quality, enhance)
@@ -1094,7 +1253,7 @@ def _windows_words(image: QImage, quality: str, langs: str, enhance: bool = Fals
         _found.used = ("windows", fields.get("OCR_LANG", ""))
         return words
     finally:
-        shutil.rmtree(folder, ignore_errors=True)
+        _drop_folder(folder)
 
 
 def _recognize_words(image: QImage, langs: str, quality: str, enhance: bool = False):
@@ -1128,7 +1287,7 @@ def _recognize_words(image: QImage, langs: str, quality: str, enhance: bool = Fa
         _found.used = None
     else:
         win_help = None
-    folder = tempfile.mkdtemp(prefix="clipsd-ocr-")
+    folder = _child_folder()
     try:
         path = os.path.join(folder, "image.png")
         img = prepare(image, quality, enhance)
@@ -1141,7 +1300,7 @@ def _recognize_words(image: QImage, langs: str, quality: str, enhance: bool = Fa
         _found.help = win_help
         return words
     finally:
-        shutil.rmtree(folder, ignore_errors=True)
+        _drop_folder(folder)
 
 
 def _prepare_windows(image: QImage, quality: str = "accurate", enhance: bool = False) -> QImage:
@@ -1330,6 +1489,9 @@ def missing_languages(codes) -> list:
     return [c for c in _TESS_LANGS if c not in (codes or [])]
 
 
+_codes_jobs = []   # 1.36.4 (В2): живые задания строки настроек; строку удаляют вместе с окном, а поток доживает здесь
+
+
 class _CodesJob(QThread):
     done = pyqtSignal(object)
 
@@ -1376,8 +1538,9 @@ class OcrStatusRow(QFrame):
             self.more_button.setEnabled(False)
             job = _CodesJob()
             self._job = job
+            _codes_jobs.append(job)   # окно закрыли раньше ответа: поток не удаляется, пока работает (В2)
             job.done.connect(self._codes_ready, Qt.ConnectionType.QueuedConnection)
-            job.finished.connect(job.deleteLater)
+            job.finished.connect(lambda: (_codes_jobs.remove(job) if job in _codes_jobs else None, job.deleteLater()))
             job.start()
 
     def _codes_ready(self, codes):

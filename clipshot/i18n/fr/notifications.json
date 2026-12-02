@@ -1,4 +1,6 @@
 {
+  "notifications.config_broken": "Le fichier des paramètres était endommagé",
+  "notifications.config_broken_sub": "Les paramètres ont été réinitialisés. L’ancien fichier est conservé à côté sous le nom config.json.broken",
   "notifications.empty": "Aucune nouvelle notification",
   "notifications.read_all": "Tout marquer comme lu",
   "notifications.title": "Notifications",

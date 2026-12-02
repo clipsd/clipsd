@@ -38,9 +38,10 @@ Write-Host "==> PyInstaller: dist\ClipSD-app\ClipSD-app.exe" -ForegroundColor Cy
     --version-file packaging\version_info.txt `
     --paths . `
     --collect-submodules clipshot --collect-data clipshot `
+    --collect-submodules stdnum --collect-data stdnum --collect-submodules phonenumbers `
     --add-data "$Root\CHANGELOG;CHANGELOG" `
     --distpath dist --workpath build `
-    --exclude-module tkinter --exclude-module unittest --exclude-module pydoc `
+    --exclude-module tkinter --exclude-module unittest `
     --exclude-module PyQt6.QtQml --exclude-module PyQt6.QtQuick --exclude-module PyQt6.QtPdf `
     --exclude-module PyQt6.QtMultimedia --exclude-module PyQt6.QtBluetooth --exclude-module PyQt6.QtSql `
     --exclude-module PyQt6.QtOpenGL --exclude-module PyQt6.QtWebSockets --exclude-module PyQt6.QtTest `
@@ -69,6 +70,8 @@ if ($proc.ExitCode -ne 0 -or -not (Test-Path $Report)) { throw "selfcheck соб
 # The built program must be exactly the kind of these sources: preview only with clipshot\_preview_build.py
 $Want = if (Test-Path (Join-Path $Root "clipshot\_preview_build.py")) { "build: preview" } else { "build: release" }
 if (-not ((Get-Content $Report -Encoding utf8) -contains $Want)) { throw "selfcheck: ожидали '$Want'" }
+# «Скрыть личные данные» (1.36.4): номера стран (python-stdnum) и телефоны (phonenumbers) должны быть в сборке
+if (-not ((Get-Content $Report -Encoding utf8) -match "^privacy-rules: stdnum [0-9.]+ \(ok\) phonenumbers [0-9.]+ \(ok\)$")) { throw "selfcheck: нет python-stdnum или phonenumbers" }
 
 # --- launcher (C, MSVC) ---------------------------------------------------------------------------------
 function Enter-Msvc {

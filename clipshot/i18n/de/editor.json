@@ -149,7 +149,7 @@
   "editor.restore": "Wiederherstellen",
   "editor.save": "Speichern",
   "editor.save_dialog": "Screenshot speichern",
-  "editor.save_error": "Die Datei konnte nicht gespeichert werden:\n{path}",
+  "editor.save_error": "Die Datei konnte nicht gespeichert werden:\n{path}\n\nIhr Screenshot ist nicht verloren, der Editor bleibt geöffnet. Prüfen Sie, ob der Ordner beschreibbar ist und genug Speicherplatz frei ist, oder speichern Sie in einem anderen Ordner.",
   "editor.save_pdf": "Als PDF speichern…\tStrg+Umschalt+P",
   "editor.save_tip": "In eine Datei speichern (Strg+S)",
   "editor.saved": "Gespeichert: {path}",
@@ -234,5 +234,6 @@
   "editor.zoom_fit_tip": "Ganzen Screenshot im Fenster anzeigen (Strg+9)",
   "editor.zoom_in_tip": "Vergrößern (Strg+Plus, Strg+Mausrad nach oben)",
   "editor.zoom_out_tip": "Verkleinern (Strg+Minus, Strg+Mausrad nach unten)",
-  "editor.zoom_reset_tip": "Zoom auf 100 % zurücksetzen (Strg+0)"
+  "editor.zoom_reset_tip": "Zoom auf 100 % zurücksetzen (Strg+0)",
+  "editor.autosave_failed": "Die Screenshot-Datei wurde nicht aktualisiert: Der Datenträger ist voll oder der Ordner ist nicht erreichbar. Speichern Sie den Screenshot an einem anderen Ort."
 }

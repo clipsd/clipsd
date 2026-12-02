@@ -64,8 +64,28 @@ IMAGE_MAGIC = {"image/jpeg": (b"\xff\xd8\xff",), "image/png": (b"\x89PNG\r\n\x1a
 WAITING, PAIRED, CLOSED = "waiting", "paired", "closed"
 
 
+_issued = []        # 1.36.4 (В7): коды, выданные в этом запуске программы (последние ISSUED_MAX)
+_issued_lock = threading.Lock()
+ISSUED_MAX = 32
+STALE_MAX = 64      # неверных кодов старых вкладок помнится на один приём
+
+
 def new_token() -> str:
-    return "".join(secrets.choice(TOKEN_ALPHABET) for _ in range(TOKEN_LEN))
+    token = "".join(secrets.choice(TOKEN_ALPHABET) for _ in range(TOKEN_LEN))
+    with _issued_lock:
+        _issued.append(token)
+        del _issued[:-ISSUED_MAX]
+    return token
+
+
+def _old_code(segment: str, current: str) -> bool:
+    """Код, который эта программа уже выдавала раньше (старая вкладка на телефоне): не подбор. Такой путь получает 410,
+    и страница сама показывает «закрыто» и перестаёт спрашивать. Раньше каждый её опрос раз в 3 с считался попыткой
+    подбора, и через минуту новый приём на том же порту закрывался с «Кто-то в сети подбирает код»."""
+    with _issued_lock:
+        old = [t for t in _issued if t != current]
+    seg = segment.encode()
+    return any(hmac.compare_digest(seg, t.encode()) for t in old)
 
 
 def _looks_like_code(segment: str) -> bool:
@@ -305,6 +325,12 @@ class _Handler(http.server.BaseHTTPRequestHandler):
             return
         rx, parts = gate
         if not parts or not hmac.compare_digest(parts[0].encode(), rx.token.encode()):
+            if parts and _old_code(parts[0], rx.token):
+                self._send(410)   # старая страница этого запуска: закрыто, не подбор (В7)
+                return
+            if parts and _looks_like_code(parts[0]) and rx._stale_page(parts[0], self.headers.get("X-ClipSD-Key", "")):
+                self._send(410)   # старая страница прошлого запуска программы: закрыто, не подбор
+                return
             if parts and _looks_like_code(parts[0]):
                 rx._bad_attempt()
             self._send(404, b"not found")
@@ -347,6 +373,13 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         rx, parts = gate
         if len(parts) != 2 or parts[1] not in ("photo", "close") \
                 or not hmac.compare_digest(parts[0].encode(), rx.token.encode()):
+            if parts and _old_code(parts[0], rx.token):
+                self._send_json(410, {"error": "closed"})   # старая страница этого запуска: закрыто, не подбор (В7)
+                return
+            if parts and _looks_like_code(parts[0]) and not hmac.compare_digest(parts[0].encode(), rx.token.encode()) \
+                    and rx._stale_page(parts[0], self.headers.get("X-ClipSD-Key", "")):
+                self._send_json(410, {"error": "closed"})   # старая страница прошлого запуска программы
+                return
             if parts and _looks_like_code(parts[0]):
                 rx._bad_attempt()
             self._send(404, b"not found")
@@ -460,6 +493,7 @@ class Receiver:
         self._key = None
         self._in_flight = None
         self._seen = []
+        self._stale = {}        # 1.36.4: неверные коды, уже посчитанные один раз (старая вкладка после перезапуска)
         self._hdr = {}          # socket -> time of accepting, until its request line and headers have been read
         self._done = []         # ids of photos the computer opened (told to the phone once: it drops its copy)
         self._lost = []         # ids of photos the computer could not open
@@ -523,8 +557,11 @@ class Receiver:
             self._seen = []
             self._done = []
             self._lost = []
+            self._failed = []           # 1.36.4 (Н9): «фото N не открылось» старого кода новому телефону не нужно
+            self._closed_pending = ""   # и отложенное «закрыто» старого приёма не прячет свежий код
             self.photos = 0
             self.bad = 0
+            self._stale = {}
             self._created = self._last = self.clock()
         return self.url
 
@@ -609,6 +646,21 @@ class Receiver:
                 self._closed_pending = reason   # a photo is still being opened: the window learns of it after the photo
                 return
         self._emit("closed", {"reason": reason})
+
+    def _stale_page(self, code: str, key: str) -> bool:
+        """Запрос старой вкладки на телефоне, а не подбор кода (1.36.4, разбор кода В7, после перезапуска программы:
+        выданные прежним запуском коды ей неизвестны). Старая вкладка раз в 3 с повторяет один и тот же неверный код
+        со своим ключом приёма (X-ClipSD-Key). Первый такой запрос считается попыткой, как любой неверный код; повторы
+        того же кода с ключом нет: они ничего не подбирают (код тот же), страница получает 410 и сама показывает
+        «закрыто». Подбор перебирает разные коды, и каждый из них по-прежнему считается."""
+        if not (16 <= len(key) <= 64 and all(c.isalnum() or c in "-_" for c in key)):
+            return False
+        with self._lock:
+            if code in self._stale:
+                return True
+            if len(self._stale) < STALE_MAX:
+                self._stale[code] = True
+        return False
 
     def _bad_attempt(self):
         with self._lock:
@@ -897,7 +949,33 @@ def lan_candidates() -> list:
                  "point_to_point": bool(f & flags.IsPointToPoint)}
             if usable_candidate(c):
                 found.append(c)
-    return sorted(found, key=rank_candidate)
+    return prefer_route(sorted(found, key=rank_candidate), route_source_ip())
+
+
+def route_source_ip(probe: str = "192.0.2.1") -> str:
+    """Address this computer sends from by its default route, or "" (no route). A UDP connect only asks the system
+    for the route: nothing is sent. 192.0.2.1 is a documentation address, never a real host."""
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect((probe, 9))
+        return s.getsockname()[0]
+    except OSError:
+        return ""
+    finally:
+        s.close()
+
+
+def prefer_route(found: list, route_ip: str) -> list:
+    """Two cards of this computer in one home network (cable and Wi-Fi): the system answers and is let in through
+    the card of its default route, often the only one a firewall opens (27.11.2026: ps-sd, Wi-Fi .132 shown in the
+    QR, the phone never got in). That card goes first within its network; other networks keep their order."""
+    best = next((c for c in found if c["ip"] == route_ip), None)
+    if best is None:
+        return found
+    net = network_of(best)
+    first = next(i for i, c in enumerate(found) if network_of(c) == net)
+    rest = [c for c in found if c is not best]
+    return rest[:first] + [best] + rest[first:]
 
 
 def network_of(c: dict) -> str:

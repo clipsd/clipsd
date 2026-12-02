@@ -66,5 +66,55 @@ check('ROOT / "clipshot", out / "clipshot"' in stage and "ignore_patterns(\"__py
 inst = (ROOT / "install.sh").read_text(encoding="utf-8")
 check('cp -r "$SRC/clipshot"' in inst, "install.sh копирует пакет целиком")
 
+# 1.36.4: значок у часов появляется и тогда, когда панель стала доступна позже минуты после запуска (программа
+# запущена при заблокированном экране): попытки не прекращаются
+import time  # noqa: E402
+from PyQt6.QtWidgets import QSystemTrayIcon  # noqa: E402
+from clipshot import app as appmod  # noqa: E402
+
+
+class _Host:
+    TRAY_RETRY_MS, TRAY_RETRY_SLOW_MS = 5, 5
+    made = 0
+    _setup_tray = appmod.Clipshot._setup_tray
+
+
+_avail = [False]
+_real_avail = QSystemTrayIcon.isSystemTrayAvailable
+QSystemTrayIcon.isSystemTrayAvailable = staticmethod(lambda: _avail[0])
+_calls = []
+_orig = appmod.Clipshot._setup_tray
+
+
+def _spy(self, attempt=0):
+    _calls.append(attempt)
+    if _avail[0]:
+        self.made += 1   # панель появилась: дальше создаётся значок (не проверяем без настоящей панели)
+        return
+    _orig(self, attempt)
+
+
+_Host._setup_tray = _spy
+host = _Host()
+host._setup_tray(29)
+end = time.monotonic() + 0.5
+while time.monotonic() < end:
+    QApplication.processEvents()
+    time.sleep(0.005)
+check(max(_calls) > 33, f"после 30 попыток программа продолжает ждать панель ({max(_calls)})")
+_avail[0] = True
+end = time.monotonic() + 0.3
+while time.monotonic() < end and not host.made:
+    QApplication.processEvents()
+    time.sleep(0.005)
+check(host.made == 1, "панель появилась позже: значок ставится")
+n = len(_calls)
+end = time.monotonic() + 0.1
+while time.monotonic() < end:
+    QApplication.processEvents()
+    time.sleep(0.005)
+check(len(_calls) == n, "после появления значка попытки прекращаются")
+QSystemTrayIcon.isSystemTrayAvailable = _real_avail
+
 print("ИТОГ:", "ВСЁ ХОРОШО" if not failures else f"провалено {len(failures)}")
 sys.exit(1 if failures else 0)
