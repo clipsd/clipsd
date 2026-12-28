@@ -18,6 +18,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import types
 
 here = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(here)
@@ -111,6 +112,7 @@ class FakeApp:
     snapshot_path = appmod.Clipshot.snapshot_path
     copy_image = appmod.Clipshot.copy_image
     icon = appmod.make_icon()
+    reading = types.SimpleNamespace(soon=lambda: None)   # поиск по словам здесь ни при чём
 
     def __init__(self, **cfg):
         self.config = dict(appmod.DEFAULTS, auto_save_dir=TMP, save_dir=TMP, tour_done=True, theme_chosen=True, **cfg)

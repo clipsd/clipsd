@@ -419,11 +419,11 @@ def test_network_rules():
 
 
 def test_new_name():
-    names = {"ru": "Скриншот/фото с телефона", "en": "Screenshot/photo from phone"}
+    names = {"ru": "С телефона", "en": "From phone"}
     for lang in i18n.LANGUAGES:
         i18n.set_language(lang)
         n = tr("phone.menu")
-        check("/" in n and n == tr("phone.insert_menu") == tr("phone.title") and n in tr("phone.page_closed")
+        check(n == tr("phone.tile_title") == tr("phone.insert_menu") == tr("phone.title") == tr("phone.page_card_title") and n in tr("phone.page_closed")
               and tr("phone.page_title") == "ClipSD" and tr("phone.page_choose"),
               f"{lang}: название «{n}» одно в меню, «Вставить», заголовке окна и на странице")
     for lang, n in names.items():
@@ -694,9 +694,9 @@ def test_menus():
     fake = FakeApp()
     menu = fake._build_tray_menu()
     texts = [a.text() for a in menu.actions()]
-    check("Скриншот/фото с телефона" in texts and texts.index("Скриншот/фото с телефона") == texts.index(tr("app.menu_open")) - 1,
-          "меню значка: «Скриншот/фото с телефона» перед «Открыть изображение…»")
-    next(a for a in menu.actions() if a.text() == "Скриншот/фото с телефона").trigger()
+    check("С телефона" in texts and texts.index("С телефона") == texts.index(tr("app.menu_open")) - 1,
+          "меню значка: «С телефона» перед «Открыть изображение…»")
+    next(a for a in menu.actions() if a.text() == "С телефона").trigger()
     check(fake.phone_calls == [None], "пункт меню значка открывает окно (фото станет новым снимком)")
     from clipshot.editor import EditorWindow
     image = QImage(300, 200, QImage.Format.Format_RGB32)
@@ -709,8 +709,8 @@ def test_menus():
     settle()
     items = [a.text() for a in ed.insert_button.menu().actions()]
     # 22.11.2026: после пункта телефона идёт разделитель и выбор «Вставить в этот снимок / Открыть отдельным снимком»
-    check(items[3] == "Скриншот/фото с телефона" and items[-2:] == ["Вставить в этот снимок", "Открыть отдельным снимком"],
-          f"«Вставить» редактора: пункт «Скриншот/фото с телефона», затем выбор места ({items})")
+    check(items[3] == "С телефона" and items[-2:] == ["Вставить в этот снимок", "Открыть отдельным снимком"],
+          f"«Вставить» редактора: пункт «С телефона», затем выбор места ({items})")
     ed.insert_button.menu().actions()[3].trigger()
     check(fake.phone_calls[-1] is ed, "пункт «Вставить» передаёт свой редактор: фото ляжет поверх снимка")
     ed.canvas.modified, ed.exported = False, True
@@ -2357,6 +2357,7 @@ def test_photo_keeps_its_pixels():
             ctx.notify = lambda t: None
             ctx.snapshot_path = types.MethodType(appmod.Clipshot.snapshot_path, ctx)
             ctx.autosave = types.MethodType(appmod.Clipshot.autosave, ctx)
+            ctx.reading = types.SimpleNamespace(soon=lambda: None)   # поиск по словам здесь ни при чём
             win = phone_ui.PhoneDialog(ctx, None, candidates=LOOP, firewall="",
                                        receiver_cls=lambda host, **kw: phone.Receiver("127.0.0.1", **kw))
             win.start()

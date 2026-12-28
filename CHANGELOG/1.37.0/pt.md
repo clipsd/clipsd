@@ -1,0 +1,12 @@
+- Captura longa: uma página, tabela ou conversa inteira em uma só imagem. Selecione uma área, clique em “Captura longa” (Ctrl+D) e gire a roda do mouse: o programa junta as imagens, e o cabeçalho do site aparece só uma vez. Termine com “Pronto” ou com o mesmo Alt+W, a imagem abre no editor.
+- Histórico de capturas: todas as capturas por dia em uma só janela. Abre com o relógio no topo do editor, com Ctrl+H ou pelo menu do ícone perto do relógio. Uma captura antiga abre com as setas e os textos, que você ainda pode mover e alterar. Os dados ocultos continuam ocultos. A busca é por data e nome, e a busca por palavras na imagem pode ser ativada: tudo é lido no seu computador. Abaixo de cada resultado aparecem as palavras encontradas. Sob o mouse a captura fica maior, e um clique a abre no editor.
+- Linux GNOME: a janela de seleção aparece sem esperar a imagem de toda a área de trabalho. Nota-se mais com vários monitores, onde antes a espera passava de um segundo. É preciso a nova extensão do ClipSD: o programa vai oferecer “Atualizar”, depois saia da sessão e entre de novo.
+- Linux GNOME: os botões “Atualizar” e “Substituir” da extensão do ClipSD voltaram a funcionar. Desde a versão 1.36.0, clicar neles não fazia nada.
+- Painel de seleção: a tradução agora fica em um só botão, “Traduzir”. A segunda forma, “Escolher e traduzir”, abre com a seta do botão ou com o botão direito do mouse. Os botões pequenos “Fixar” e de forma ganharam legendas.
+- “Do celular”: receber uma foto agora tem o mesmo nome no menu, no editor, na janela de seleção e na página do celular.
+- Imagens altas abrem no editor na largura toda, desde o topo. Antes uma imagem alta era ajustada inteira e virava uma tira estreita.
+- Configurações: as cores aparecem como amostras em vez de códigos, as listas e a rolagem estão mais discretas, o botão principal “OK” é verde. As notas sobre o layout de teclado russo só aparecem para quem o usa.
+- Capturas grandes são salvas e copiadas mais rápido: a imagem é comprimida uma vez, não duas.
+- “Conhecer o programa”: a dica não cobre mais o botão que pede para clicar, e o painel de treino é igual ao verdadeiro.
+- Depois de uma atualização do programa ou de uma falha, a captura volta com a moldura, a sombra e as margens.
+- Um arquivo de captura que você alterou em outro programa não é mais sobrescrito. Sua edição do editor do ClipSD é salva ao lado, em um arquivo separado.

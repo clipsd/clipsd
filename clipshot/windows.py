@@ -108,6 +108,7 @@ class WindowList:
     ext_state: str = ""     # только GNOME: EXT_OK, EXT_OLD, EXT_MISSING, EXT_SLOW
     final: bool = True      # False: временный список, пока ждётся ответ дополнения (придёт ещё один)
     failed: bool = False    # список не получен из-за ошибки (Windows): окно выделения работает как раньше
+    ext_version: int = 0    # только EXT_OK: версия дополнения, которая работает в Shell; 0: неизвестно
 
 
 # --- пересчёт координат -------------------------------------------------------
@@ -170,6 +171,14 @@ def parse_shell_json(text: str, screens=None) -> list:
                            z=int(w.get("z", 0)), pid=int(w.get("pid", 0) or 0), source="gnome-ext"))
     out.sort(key=lambda i: -i.z)
     return out
+
+
+EXT_FAST = 4   # с этой версии дополнение снимает стол замороженным кадром и передаёт Alt+W прямо в программу (1.37)
+
+
+def ext_outdated(wl) -> bool:
+    """Дополнение работает и список окон даёт, но старое: снимок медленнее, чем мог бы."""
+    return wl.ext_state == EXT_OK and 0 < wl.ext_version < EXT_FAST
 
 
 UNKNOWN_METHOD = "org.freedesktop.DBus.Error.UnknownMethod"
@@ -849,10 +858,11 @@ class WindowLister(QObject):
         args = reply.arguments()
         try:
             wins = parse_shell_json(args[0], self.screens)
+            version = int(json.loads(args[0]).get("version", 3))   # до версии 4 дополнение номер не сообщало
         except (IndexError, ValueError, KeyError, TypeError):
             self._fallback(EXT_OLD)
             return
-        self._emit(WindowList(wins, "gnome-ext", True, EXT_OK))
+        self._emit(WindowList(wins, "gnome-ext", True, EXT_OK, ext_version=version))
 
     @_slot("QDBusError", "QDBusMessage")
     def _err(self, error, _msg):

@@ -45,7 +45,7 @@
   "app.tray_tip": "ClipSD: Bereich aufnehmen ({hotkey})",
   "app.ext_installed_title": "ClipSD-Erweiterung installiert",
   "app.ext_updated_title": "ClipSD-Erweiterung aktualisiert",
-  "app.ext_relogin_text": "Damit ClipSD alle Fenster sieht, einmal ab- und wieder anmelden: So lädt GNOME die Erweiterung. Speichern Sie vorher Ihre Arbeit in offenen Programmen.",
+  "app.ext_relogin_text": "Damit die Erweiterung funktioniert, einmal ab- und wieder anmelden: So lädt GNOME die Erweiterung. Speichern Sie vorher Ihre Arbeit in offenen Programmen.",
   "app.ext_logout": "Abmelden…",
   "app.ext_old_title": "Alte ClipSD-Erweiterung gefunden",
   "app.ext_old_text": "Die Fensterliste funktioniert über eine GNOME-Erweiterung. Es wurde eine alte, früher von Hand installierte Version gefunden, die ClipSD nicht aktualisieren kann. Klicken Sie auf „Ersetzen“: Die alte Version wird ausgeschaltet und beiseitegelegt (ihr Ordner bleibt erhalten), an ihre Stelle kommt die aktuelle.",

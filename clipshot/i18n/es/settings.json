@@ -5,7 +5,7 @@
   "settings.apply": "Aplicar",
   "settings.auto_save": "Guardar cada captura automáticamente (el archivo se actualiza tras los cambios en el editor)",
   "settings.auto_save_dir": "Carpeta de guardado automático:",
-  "settings.autostart": "Iniciar con el sistema (icono en la bandeja)",
+  "settings.autostart": "Iniciar con el sistema (icono junto al reloj)",
   "settings.both_layouts": "Para ambas distribuciones a la vez: latina y la misma tecla en la rusa (Alt+W y Alt+Ц)",
   "settings.browse": "Examinar…",
   "settings.browse_auto": "Carpeta de guardado automático",
@@ -93,7 +93,7 @@
   "settings.sec_start": "Inicio",
   "settings.sec_theme": "Estilo y colores",
   "settings.sec_translate": "Traducción de la imagen",
-  "settings.sec_tray": "Icono en la bandeja del sistema",
+  "settings.sec_tray": "Icono junto al reloj",
   "settings.sec_updates": "Actualizaciones",
   "settings.show_size": "Etiqueta del tamaño de la selección (an × al)",
   "settings.show_zoom": "Lupa con coordenadas y color del píxel",
@@ -122,5 +122,6 @@
   "settings.tray_region": "Capturar un área",
   "settings.update_check": "Buscar actualizaciones automáticamente",
   "settings.update_check_tip": "Cada 6 horas, ClipSD consulta clipsd.github.io para saber si hay una versión nueva y ofrece instalarla.",
-  "settings.version_line": "Versión de ClipSD {version}"
+  "settings.version_line": "Versión de ClipSD {version}",
+  "settings.hotkey_hint_latin": "Cree su atajo paso a paso: seleccione las teclas modificadoras que necesite (Ctrl, Shift, Alt y Win; puede elegir varias, por ejemplo, Ctrl+Alt+W combina tres teclas) y elija una tecla de la lista: letras, dígitos, F1–F24, Home, End, Page Up/Down, símbolos. O pulse «Grabar…» y pulse todas las teclas de la combinación a la vez."
 }

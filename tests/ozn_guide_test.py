@@ -29,7 +29,7 @@ from PyQt6.QtTest import QTest  # noqa: E402
 from PyQt6.QtWidgets import QApplication, QPushButton  # noqa: E402
 
 qapp = QApplication(sys.argv)
-from clipshot import app as appmod, i18n, novoe, oznakomlenie  # noqa: E402
+from clipshot import app as appmod, i18n, novoe, ozn_lesson, oznakomlenie  # noqa: E402
 from clipshot.selector import RegionSelector  # noqa: E402
 
 failures = []
@@ -88,6 +88,31 @@ for ident in list(win.rows):
 check(not empty, f"нет пунктов с пустой правой частью: {empty}")
 check(not many, f"на каждом пункте и в каждой фазе зелёная кнопка не больше одной: {many[:3]}")
 check(not no_demo, f"у каждого пункта есть кнопка «Показать»: без неё {no_demo}")
+# 1.37: учебная картинка панели повторяет настоящую, у каждого пункта вида «panel» на ней есть своё место (раньше
+# «Закрепить» не обводилось), а карточка шага не ложится на кнопку, которую просит нажать («Настройки», «Справка»)
+targets = {c[4] for c in oznakomlenie.CATALOG if c[3] == "panel"}
+for dark in (False, True):
+    oznakomlenie.panel_pixmap("frame", dark)
+    lost = sorted(t for t in targets if t not in oznakomlenie.PANEL_RECTS)
+    check(not lost, f"учебная панель ({'тёмная' if dark else 'светлая'} тема): есть место каждого пункта {lost}")
+buttons = {b[0] for b in RegionSelector.BAR_BUTTONS}
+check(buttons <= set(oznakomlenie.PANEL_RECTS), f"на учебной панели все кнопки настоящей: нет {sorted(buttons - set(oznakomlenie.PANEL_RECTS))}")
+covered = []
+for size in ((1240, 740), (1000, 680)):
+    win.resize(*size)
+    for ident in ("settings", "help", "istoriya", "dlinnyy", "zakrepit"):
+        win.select(ident)
+        settle(500)
+        for d in win.findChildren(ozn_lesson.Dimmer):
+            if d.isVisible() and d.hole.isValid() and d.bubble.geometry().intersects(d.hole):
+                covered.append((size, ident))
+check(not covered, f"карточка шага не закрывает кнопку: {covered}")
+win.select("istoriya")
+settle(300)
+win.editor.history_button.click()
+settle(200)
+check("istoriya" in win.lesson.noted or win.lesson.phase == "done", "«История снимков»: нажатие на часы в учебном редакторе засчитано")
+check(getattr(a, "_history", None) is None, "из учебного редактора настоящая история не открывается")
 win.select("arrows")
 settle(100)
 check(primaries() == [win.show_button.text()], "до показа зелёная только «Показать»")
@@ -122,7 +147,7 @@ check(with_guide != without, "подсказка рисуется на окне 
 crop = sel._crop(QRect(300, 200, 400, 250)).toImage()
 ref = desk.copy(QRect(300, 200, 400, 250)).toImage()
 check(crop.size() == ref.size() and crop == ref, "в вырезанном снимке подсказки нет (он берётся из замороженного кадра)")
-for ident, key in (("other_area", "manual"), ("region", "edit"), ("full", "edit")):
+for ident, key in (("other_area", "manual"), ("region", "edit"), ("full", "edit"), ("dlinnyy", "long")):
     sel.guide = ident
     check(sel.GUIDE_TARGETS.get(ident) == key and sel.guide_lines()[1][1], f"у «{ident}» своя подсказка, кнопка «{key}»")
 sel.close()

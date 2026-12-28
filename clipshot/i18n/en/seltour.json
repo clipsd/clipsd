@@ -9,10 +9,10 @@
   "seltour.s4_title": "Another area",
   "seltour.s5_text": "Top row: record a screen video, take a screenshot of the whole screen, copy text from the picture (recognition), and “From phone”: take a photo with your phone or send a picture from it, and it opens in the editor.",
   "seltour.s5_title": "Video, full screen, text, phone",
-  "seltour.s6_text": "\"Translate selection\" translates the text in the frame. \"Select and translate\" waits until you outline the place. The translation appears in a separate small window.",
+  "seltour.s6_text": "“Translate” translates the text in the frame. The arrow on this button (or a right click) offers the second way, “Select and translate”: you outline the place yourself. The translation appears in a separate small window.",
   "seltour.s6_title": "Translation",
   "seltour.s7_text": "At the bottom: the program language and the settings gear (hotkey, screenshot folder, magnifier).",
   "seltour.s7_title": "Language and settings",
-  "seltour.s8_text": "The cross on the corner of the panel or Esc closes the window without a screenshot. You can repeat this tour from the tray icon menu near the clock.",
+  "seltour.s8_text": "The cross on the corner of the panel or Esc closes the window without a screenshot. You can repeat this tour from the menu of the icon near the clock.",
   "seltour.s8_title": "Close the window"
 }

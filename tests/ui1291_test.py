@@ -419,7 +419,7 @@ def selector(width, kept=None, cfg=None, translate=False):
     return sel
 
 
-TOP_ALL = ["record", "full", "ocr", "phone", "pin", "form", "translate", "translate_pick"]   # 1.34: шесть плиток, 1.36: седьмая «Закрепить», 1.36.3: «Форма снимка»
+TOP_ALL = ["record", "full", "ocr", "phone", "pin", "form", "translate"]   # 1.34: шесть плиток, 1.36: седьмая «Закрепить», 1.36.3: «Форма снимка»
 TOP5 = TOP_ALL
 BOTTOM4 = ["save", "edit", "manual", "copy"]
 # 1.34 (вариант Б): на экранах с подписями «Сохранить» и «Другая область» равные мелкие отдельным рядом, под ними крупные:
@@ -430,7 +430,7 @@ for width, level in ((1280, "wide"), (800, "wide"), (480, "narrow")):
     buttons, bar, hint = sel._bar_layout()
     rects = {k: r for k, _t, _s, r in buttons}
     texts = {k: t for k, t, _s, _r in buttons}
-    TOP5 = [k for k in TOP_ALL if k not in ("pin", "form") or width != 800]   # 1.36: на 800 px «Закрепить» (и форма) не ставятся
+    TOP5 = list(TOP_ALL)   # 1.37: перевод одной плиткой, «Закрепить» и форма помещаются и на 800 px
     check([k for k, *_x in buttons] == TOP5 + BOTTOM4, f"{width}: пять плиток сверху и четыре кнопки снизу {[k for k, *_x in buttons]}")
     choice = sel._choice(sel.bar_level)
     ws = [rects[k].width() for k in BOTTOM4]
@@ -439,13 +439,13 @@ for width, level in ((1280, "wide"), (800, "wide"), (480, "narrow")):
               and rects["edit"].top() == rects["copy"].top() > rects["save"].bottom() > rects["record"].bottom(),
               f"{width}: «Сохранить» в мелком ряду под плитками, крупные ниже")
         check(ws[1] > ws[3] and abs(ws[0] - ws[2]) <= 1, f"{width}: «Редактировать» шире «Скопировать», мелкие равные {ws}")
-        check(rects["record"].left() == rects["edit"].left() and abs(rects["translate_pick"].right() - rects["copy"].right()) <= 1,
+        check(rects["record"].left() == rects["edit"].left() and abs(rects["translate"].right() - rects["copy"].right()) <= 1,
               f"{width}: края рядов совпадают")
     else:
         check(all(rects[k].top() == rects["record"].top() for k in TOP5) and all(rects[k].top() == rects["save"].top() for k in BOTTOM4)
               and rects["save"].top() > rects["record"].bottom(), f"{width}: «Сохранить» стоит в нижнем ряду, не в верхнем")
         check(all(a <= b for a, b in zip(ws, ws[1:])) and ws[1] < ws[3], f"{width}: нижние кнопки, чем правее, тем шире {ws}")
-        check(rects["record"].left() == rects["save"].left() and abs(rects["translate_pick"].right() - rects["copy"].right()) <= 1,
+        check(rects["record"].left() == rects["save"].left() and abs(rects["translate"].right() - rects["copy"].right()) <= 1,
               f"{width}: края рядов совпадают")
     check(sel.bar_level["name"] == level, f"{width}: размер панели «{sel.bar_level['name']}»")
     lv = sel.bar_level

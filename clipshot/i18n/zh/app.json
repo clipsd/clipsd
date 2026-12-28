@@ -45,7 +45,7 @@
   "app.tray_tip": "ClipSD：区域截图（{hotkey}）",
   "app.ext_installed_title": "ClipSD 扩展已安装",
   "app.ext_updated_title": "ClipSD 扩展已更新",
-  "app.ext_relogin_text": "要让 ClipSD 看到全部窗口，请注销一次并重新登录：GNOME 会在登录时加载扩展。注销前请先保存打开的程序中的工作。",
+  "app.ext_relogin_text": "要让扩展生效，请注销一次并重新登录：GNOME 会在登录时加载扩展。注销前请先保存打开的程序中的工作。",
   "app.ext_logout": "注销…",
   "app.ext_old_title": "发现旧版 ClipSD 扩展",
   "app.ext_old_text": "窗口列表通过 GNOME 扩展工作。发现了它的旧版本（之前手动安装），ClipSD 无法更新它。请点击“替换”：旧版本将被停用并放到一旁（其文件夹会保留），由当前版本取而代之。",

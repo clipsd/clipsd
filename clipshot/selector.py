@@ -166,6 +166,9 @@ class RegionSelector(TranslateMixin, QWidget):
         self.image = QImage()
         self.ratio = max(screen.devicePixelRatio() for screen in QGuiApplication.screens())
         self.pending = None        # выделение, завершённое до прихода снимка
+        self.partial = False       # 1.37: кадр заполнен не весь (set_desktop)
+        self.on_pending = None     # 1.37: кому сказать про такое выделение (DesktopGrabber.want), глобальные точки
+        self._held_keys, self._own_keys = {}, set()   # клавиши, нажатые до этого окна и в нём (_held_from_hotkey)
         self.origin = geometry.topLeft()
         self.show_zoom = show_zoom
         self.show_size = show_size
@@ -199,6 +202,8 @@ class RegionSelector(TranslateMixin, QWidget):
         self.move_from = None
         self.moved = False
         self.resize_edge = None   # тянем сторону или угол прошлой области: "l", "r", "t", "b", "tl", "tr", "bl", "br"
+        self.long_mode = False    # 1.37: обводится область для длинного снимка (enter_long)
+        self.long_rect = QRect()  # и она сама, в глобальных точках
         self.action = "edit"      # что сделать со снимком: edit (редактор), copy (в буфер и закрыть), save (в файл)
         self.hover_button = None
         self.bar_level = None
@@ -220,6 +225,7 @@ class RegionSelector(TranslateMixin, QWidget):
         self.windows = []            # [windows.WinInfo] сверху вниз, глобальные точки
         self.windows_complete = True  # False: видны только окна XWayland (дополнение GNOME старое или не стоит)
         self.windows_ext = ""        # GNOME: ok, old (нет ListWindows), missing (дополнения нет), slow (не ответило вовремя)
+        self.windows_ext_outdated = False   # GNOME: дополнение работает, но старое (windows.ext_outdated)
         self.windows_failed = False  # список не получен из-за ошибки (Windows): в меню понятная строка
         self.window_ext_relogin = False   # дополнение уже обновлено кнопкой, ждёт выхода из сеанса и входа
         self.window_grab = None      # фабрика(WinInfo) -> объект с сигналом done(QPixmap|None) и start(); None: не умеет
@@ -320,6 +326,9 @@ class RegionSelector(TranslateMixin, QWidget):
 
     def set_desktop(self, desktop: QPixmap):
         self.desktop = desktop
+        # область выделена раньше кадра: в нём может быть заполнена только она (DesktopGrabber.want), показывать его
+        # фоном нельзя, пока ждётся содержимое окна (_lift): остальное чёрное
+        self.partial = self.pending is not None and self.on_pending is not None
         self._desktop_orig = None
         self.ratio = desktop.devicePixelRatio()
         if self._lift_pixmap is not None and self.picked_win is not None:
@@ -437,7 +446,7 @@ class RegionSelector(TranslateMixin, QWidget):
 
     # 1.36.1: пошаговая подсказка из «Ознакомления» («Попробовать по-настоящему»): какую кнопку нажимать. Рисуется только
     # на самом окне выделения; снимок вырезается из self.desktop (замороженный кадр), поэтому подсказка в снимок не попадает.
-    GUIDE_TARGETS = {"zakrepit": "pin", "region": "edit", "full": "edit", "other_area": "manual", "windows": None}
+    GUIDE_TARGETS = {"zakrepit": "pin", "region": "edit", "full": "edit", "other_area": "manual", "windows": None, "dlinnyy": "long"}
 
     def paintEvent(self, event):
         self._paint_base(event)
@@ -509,7 +518,7 @@ class RegionSelector(TranslateMixin, QWidget):
     def _paint_base(self, _event):
         p = QPainter(self)
         p.setCompositionMode(QPainter.CompositionMode.CompositionMode_Source)
-        if self.desktop is not None:
+        if self.desktop is not None and not self.partial:
             p.drawPixmap(self.rect(), self.desktop)
         else:
             p.fillRect(self.rect(), Qt.GlobalColor.transparent)  # живой экран под оверлеем
@@ -577,13 +586,16 @@ class RegionSelector(TranslateMixin, QWidget):
         p.restore()
 
     # Второй крестик «Закрыть без снимка» в правом верхнем углу: у выделенной области он внутри неё у правого
-    # верхнего угла и ездит вместе с ней; без области и в режиме «весь экран» в углу монитора.
+    # верхнего угла и ездит вместе с ней (просьба владельца); без области в углу монитора. В режиме «весь экран»
+    # крестик один, на панели (1.37).
     CORNER_SIZE, CORNER_MARGIN = 40, 22
     KEPT_CROSS, KEPT_INSET = 32, 12   # отступ от сторон больше GRIP: за стороны по-прежнему можно тянуть
 
     def _corner_rects(self):
         size, m = self.CORNER_SIZE, self.CORNER_MARGIN
-        if self.kept is not None and not self.full_mode:
+        if self.full_mode:
+            return []
+        if self.kept is not None:
             r, cs, inset = self.kept, self.KEPT_CROSS, self.KEPT_INSET
             right = r.left() + r.width()
             if r.width() >= cs + 2 * inset + 20 and r.height() >= cs + 2 * inset + 20:
@@ -632,7 +644,6 @@ class RegionSelector(TranslateMixin, QWidget):
                 p.drawRect(area.adjusted(half, half, -half - 1, -half - 1))
         self._paint_form(p, self.kept)   # 1.36.3: форма и для снимка всего экрана
         self._draw_action_bar(p)
-        self._draw_corner_close(p)
 
     def _size_label_text(self, sel: QRect) -> str:
         phys = self.to_physical(sel)
@@ -756,18 +767,20 @@ class RegionSelector(TranslateMixin, QWidget):
                    ("phone", "phone.tile_title", "phone.tile_tip"),   # те же ключи у кнопки «С телефона» в редакторе
                    ("pin", "zakrepit.tile_title", "F3"),             # 1.36: закрепить область поверх окон
                    ("form", "forma.title", "F"),                     # 1.36.3: форма снимка, как кнопка в редакторе
-                   ("translate", "selector.btn_translate", "Ctrl+L"),
-                   ("translate_pick", "selector.btn_translate_pick", "Ctrl+P"),
+                   # 1.37: одна плитка перевода; «Выделить и перевести» (Ctrl+P) в меню её стрелки
+                   ("translate", "selector.btn_translate_tile", "Ctrl+L"),
                    ("save", "selector.btn_save", "Ctrl+S"),
+                   ("long", "dlinnyy.tile_title", "Ctrl+D"),         # 1.37: длинный снимок с прокруткой (dlinnyy_ui.py)
                    ("edit", "selector.btn_edit", "Enter"),
                    ("manual", "selector.btn_retake", "selector.keys_retake"),
                    ("copy", "selector.btn_copy", "Ctrl+Enter"))
     # 1.29.1: сверху пять плиток, снизу четыре кнопки справа налево по частоте: «Скопировать и закрыть», «Выделить заново»,
     # «Редактировать», «Сохранить»; ширина по тексту, чем правее, тем шире; слева значок в цветном квадрате.
     # 1.34 (просьба владельца 21.11.2026): шестая плитка «С телефона», тот же приём фото, что пункт меню значка у часов
-    BAR_TOP = ("record", "full", "ocr", "phone", "pin", "form", "translate", "translate_pick")
-    BAR_BOTTOM = ("save", "edit", "manual", "copy")
-    BAR_WEIGHTS = {"save": 1.0, "edit": 1.2, "manual": 1.4, "copy": 1.65}
+    BAR_TOP = ("record", "full", "ocr", "phone", "pin", "form", "translate")
+    BAR_BOTTOM = ("save", "long", "edit", "manual", "copy")
+    BAR_SMALL = ("save", "long", "manual")   # мелкий ряд равных кнопок (_choice_rects)
+    BAR_WEIGHTS = {"save": 1.0, "long": 1.0, "edit": 1.2, "manual": 1.4, "copy": 1.65}
 
     @dynamic
     def BAR_SHORT(self):   # подписи узкого режима
@@ -775,23 +788,25 @@ class RegionSelector(TranslateMixin, QWidget):
 
     @dynamic
     def BAR_SUB(self):
-        return {"save": tr("selector.sub_save_file"), "edit": tr("selector.sub_edit_frame"),
+        return {"save": tr("selector.sub_save_file"), "long": tr("dlinnyy.tile_sub"), "edit": tr("selector.sub_edit_frame"),
                 "manual": tr("selector.sub_retake_empty"), "copy": tr("selector.sub_copy_clipboard"),
-                "translate": tr("selector.sub_translate"), "translate_pick": tr("selector.sub_translate_pick"),
+                "translate": tr("selector.sub_translate"),
                 "phone": tr("phone.tile_sub"), "pin": tr("zakrepit.tile_sub")}
     BAR_ICONS = {"full": "fullscreen", "edit": "pencil", "copy": "copy", "save": "save", "record": "record",
-                 "manual": "region", "ocr": "ocr", "translate": "translate", "translate_pick": "translate_pick",
+                 "manual": "region", "ocr": "ocr", "translate": "translate", "long": "long",
                  "phone": "phone", "pin": "pin", "form": "form_rect"}
     # цвет у главных кнопок фоном, у плиток только значком
     BAR_ICON_COLORS = {"record": "#d92d20", "full": "#2a6df4", "save": "#5a6270", "ocr": "#7c3aed",
-                       "translate": "#0d9488", "translate_pick": "#0d9488", "edit": "#0b6fd6", "manual": "#0b4fb3",
-                       "copy": "#f4fff8", "phone": "#b4236e", "pin": "#1660d0", "form": "#1660d0"}
+                       "translate": "#0d9488", "edit": "#0b6fd6", "manual": "#0b4fb3",
+                       "copy": "#f4fff8", "long": "#0b6fd6", "phone": "#b4236e", "pin": "#1660d0", "form": "#1660d0"}
     BAR_PIN_W = 36   # ширина плитки «Закрепить» (только значок) на широком и среднем размерах панели
     BAR_FORM_W = 48  # 1.36.3: плитка «Форма снимка»: значок и стрелка меню, как кнопка группы в редакторе (48)
     BAR_FORM_ARROW = 15   # правая часть плитки формы со стрелкой: открывает меню форм
-    # плитки только со значком (подпись в строке подсказки) на широком и среднем размерах
+    # узкие плитки на широком и среднем размерах: с короткой подписью, если хватает ширины (1.37), иначе одним значком
     ICON_TILES = {"pin": BAR_PIN_W, "form": BAR_FORM_W}
-    BAR_SQUARE = {"save": ("#e3e6eb", "#5a6270"), "edit": ("#d6e7fc", "#0b6fd6"),   # цвет квадрата и значка нижних кнопок
+    BAR_TR_ARROW = 18   # 1.37: правая часть плитки «Перевести» со стрелкой меню второго способа
+    # цвет квадрата и значка нижних кнопок
+    BAR_SQUARE = {"save": ("#e3e6eb", "#5a6270"), "long": ("#d6e7fc", "#0b6fd6"), "edit": ("#d6e7fc", "#0b6fd6"),
                   "manual": ("#1e6fe0", "#ffffff"), "copy": ("#4fc487", "#ffffff")}
 
     def _bar_buttons(self):
@@ -801,9 +816,11 @@ class RegionSelector(TranslateMixin, QWidget):
             key = b[0]
             if self.full_mode and key == "full":
                 continue
+            if key == "long" and not self.long_enabled():
+                continue
             if key == "ocr" and not getattr(self, "ocr_enabled", True):
                 continue
-            if key in ("translate", "translate_pick") and not self.translate_enabled():
+            if key == "translate" and not self.translate_enabled():
                 continue
             if key == "pin" and getattr(self, "_no_pin", False):
                 continue
@@ -857,17 +874,51 @@ class RegionSelector(TranslateMixin, QWidget):
             info = menu.addAction(note)
             info.setEnabled(False)
         menu.ensurePolished()
+        self._form_menu_open = menu   # тесты: открытое меню
+        self._exec_under(menu, rect)
+        self._form_menu_open = None
+
+    def _exec_under(self, menu, rect: QRect):
+        """Меню плитки: под ней, а если внизу не помещается, над ней."""
         below = self.mapToGlobal(rect.bottomLeft() + QPoint(0, 2))
         screen = QGuiApplication.screenAt(below) or QGuiApplication.primaryScreen()
         h = menu.sizeHint().height()
         pos = below if below.y() + h <= screen.availableGeometry().bottom() else \
             self.mapToGlobal(rect.topLeft()) - QPoint(0, h + 2)
-        self._form_menu_open = menu   # тесты: открытое меню
         menu.exec(pos)
-        self._form_menu_open = None
         menu.deleteLater()
         self.hover_button = None
         self.update()
+
+    # --- плитка «Перевести» (1.37) -------------------------------------------------------------------------------
+
+    def translate_menu(self):
+        """Стрелка плитки «Перевести», правый щелчок по ней, клавиша меню и Shift+F10: оба способа перевода."""
+        from PyQt6.QtWidgets import QMenu
+        from .menus import style_menu
+        rect = next((r for k, _t, _s, r in self._bar_layout()[0] if k == "translate"), QRect())
+        menu = QMenu(self)
+        style_menu(menu, self._form_config())
+        menu.setAccessibleName(tr("selector.btn_translate_tile"))
+        first = menu.addAction(f"{tr('selector.btn_translate')}\t{i18n_keys('Ctrl+L')}")
+        first.triggered.connect(self.start_translate)
+        second = menu.addAction(f"{tr('selector.btn_translate_pick')}\t{i18n_keys('Ctrl+P')}")
+        second.triggered.connect(self.start_translate_pick)
+        menu.ensurePolished()
+        menu.setActiveAction(second)   # с клавиатуры: Enter сразу даёт второй способ, первый и так на плитке
+        self._translate_menu_open = menu   # тесты: открытое меню
+        self._exec_under(menu, rect)
+        self._translate_menu_open = None
+
+    def _translate_arrow_w(self) -> int:
+        """Ширина зоны стрелки на плитке «Перевести»; в режиме перевода стрелки нет (плитки там не нажимаются)."""
+        if self.translate_mode:
+            return 0
+        return self.BAR_TR_ARROW if self.bar_level["text"] else self.BAR_FORM_ARROW
+
+    def _caption(self, key, text):
+        """Короткая подпись узкой плитки."""
+        return tr("selector.short_form") if key == "form" else text
 
     def form_hint(self, key_name="F") -> str:
         """Строка подсказки над плиткой формы: что сейчас и что сделает щелчок."""
@@ -1046,7 +1097,7 @@ class RegionSelector(TranslateMixin, QWidget):
             big[k] = lv["pl"] + lv["sq"] + 6 + lv["gp"] + widest + lv.get("rm", 12)
         label_font, _s = self._bar_fonts(lv)
         fm = QFontMetrics(label_font)
-        small = {k: 12 + 16 + 7 + fm.horizontalAdvance(texts[k]) + 12 for k in ("save", "manual")}
+        small = {k: 12 + 16 + 7 + fm.horizontalAdvance(texts[k]) + 12 for k in self.BAR_SMALL if k in texts}
         return big, small
 
     def _bar_sizes(self, lv, room=None):
@@ -1059,26 +1110,40 @@ class RegionSelector(TranslateMixin, QWidget):
         top = [k for k in self.BAR_TOP if k in keys]
         gap, pad = self.BAR_GAP, 14
         texts = {b[0]: b[1] for b in self._bar_buttons()}
+        fixed = {}   # узкие плитки: ширина задана, равную долю они не берут
         if lv["text"]:
-            # 1.36: «Закрепить» узкая плитка с одним значком (подпись в подсказке): седьмая плитка с подписью не
-            # помещалась на экране 800 px, подписи остальных пришлось бы убрать
-            txt_top = [k for k in top if k not in self.ICON_TILES]   # 1.36.3: и «Форма снимка» одним значком
-            words = max([fm_l.horizontalAdvance(w) for k in txt_top for w in texts[k].split()] or [0]) + 16
-            sub = max([fm_s.horizontalAdvance(self.BAR_SUB[k]) + 14 for k in ("translate", "translate_pick", "phone")
+            # 1.36: «Закрепить» узкая плитка, 1.36.3: и «Форма снимка». Подпись под значком (1.37), только если с ней
+            # все плитки помещаются: иначе, как раньше, один значок (подпись в подсказке)
+            txt_top = [k for k in top if k not in self.ICON_TILES]
+            arrow = {"translate": self.BAR_TR_ARROW}
+            words = max([fm_l.horizontalAdvance(w) + arrow.get(k, 0) for k in txt_top for w in texts[k].split()] or [0]) + 16
+            sub = max([fm_s.horizontalAdvance(self.BAR_SUB[k]) + 14 + arrow.get(k, 0) for k in ("translate", "phone")
                        if k in txt_top] or [0])
             tile_min = max(lv["tile_min"], words, sub)
             # 1.34: плиток шесть; если равные не помещаются, каждая не уже своего самого длинного слова и пояснения
             tile_mins = {}
-            for k in top:
-                if k in self.ICON_TILES:
-                    tile_mins[k] = self.ICON_TILES[k]
-                    continue
+            for k in txt_top:
                 own = max([fm_l.horizontalAdvance(w) for w in texts[k].split()] or [0]) + 16
-                if k in ("translate", "translate_pick", "phone"):
+                if k in ("translate", "phone"):
                     own = max(own, fm_s.horizontalAdvance(self.BAR_SUB[k]) + 14)
-                tile_mins[k] = max(lv["tile_min"], own)
+                tile_mins[k] = max(lv["tile_min"], own + arrow.get(k, 0))
+            # 1.37: у плиток со второй строкой название по возможности в одну строку, иначе значок прижат к верху
+            one_line = {k: max(tile_mins[k], fm_l.horizontalAdvance(texts[k]) + arrow.get(k, 0) + 16)
+                        for k in ("phone", "translate") if k in tile_mins}
+            if room is not None and sum({**tile_mins, **one_line}.values()) + sum(self.ICON_TILES[k] for k in top
+                    if k in self.ICON_TILES) + gap * max(0, len(top) - 1) + 2 * self.BAR_PAD <= room - 12:
+                tile_mins.update(one_line)
+                tile_min = max([tile_min] + list(one_line.values()))
+            fixed = {k: self.ICON_TILES[k] for k in top if k in self.ICON_TILES}
+            if fixed and room is not None:
+                captioned = {k: max(self.ICON_TILES[k] + 20, fm_l.horizontalAdvance(self._caption(k, texts[k]))
+                                    + (self.BAR_FORM_ARROW + 8 if k == "form" else 14)) for k in fixed}
+                need = sum(tile_mins.values()) + sum(captioned.values()) + gap * max(0, len(top) - 1)
+                if need + 2 * self.BAR_PAD <= room - 12:   # тот же запас под крестик, что у самих плиток
+                    fixed = captioned
+            tile_mins.update(fixed)
             mins = {}
-            for k in self.BAR_BOTTOM:
+            for k in (k for k in self.BAR_BOTTOM if k in texts):
                 label = self._bar_label(k, texts[k], lv)
                 widest = max(fm_bl.horizontalAdvance(label), fm_bs.horizontalAdvance(self.BAR_SUB[k]))
                 # rm: right margin after the text; the middle size keeps it and the left padding pl small, so that on a 800 px screen the
@@ -1087,20 +1152,20 @@ class RegionSelector(TranslateMixin, QWidget):
         else:
             tile_min = lv["tile_min"]
             tile_mins = {k: tile_min for k in top}
-            mins = {"save": 56, "edit": 56}
+            mins = {k: 56 for k in ("save", "long", "edit") if k in texts}
             for k in ("manual", "copy"):
                 mins[k] = 2 * pad + lv["icon"] + 8 + fm_l.horizontalAdvance(self._bar_label(k, texts[k], lv))
-        self._tile_mins = tile_mins
-        icon_tiles = [k for k in top if k in self.ICON_TILES] if lv["text"] else []
-        top_w = (len(top) - len(icon_tiles)) * tile_min + sum(self.ICON_TILES[k] for k in icon_tiles) \
-            + gap * max(0, len(top) - 1)
+        self._tile_mins, self._tile_fixed = tile_mins, fixed
+        top_w = (len(top) - len(fixed)) * tile_min + sum(fixed.values()) + gap * max(0, len(top) - 1)
         bottom_w = sum(mins.values()) + (len(mins) - 1) * gap
         if self._choice(lv):
             big, small = self._choice_mins(lv, texts)
-            bottom_w = max(big["edit"] + big["copy"] + gap, 2 * max(small.values()) + gap)
+            bottom_w = max(big["edit"] + big["copy"] + gap, len(small) * max(small.values()) + (len(small) - 1) * gap)
         if room is not None and max(top_w, bottom_w) + 2 * self.BAR_PAD > room:
             # равные плитки не помещаются (шесть плиток на экране 800): каждая по своему тексту
             top_w = sum(tile_mins.values()) + gap * max(0, len(top) - 1)
+            if self._choice(lv):   # и три кнопки мелкого ряда: каждая по своему тексту
+                bottom_w = max(big["edit"] + big["copy"] + gap, sum(small.values()) + (len(small) - 1) * gap)
         return max(top_w, bottom_w), mins, top
 
     def _bar_area(self):
@@ -1119,19 +1184,28 @@ class RegionSelector(TranslateMixin, QWidget):
     CHOICE_COPY_SHARE = 1 / 2.2   # доля «Скопировать и закрыть» в крупном ряду (эскиз Б): «Редактировать» шире
 
     def _choice_rects(self, lv, texts, x0, inner, by, bh_small, bh_big, gap):
-        """Нижние ряды: «Сохранить» и «Другая область» двумя равными кнопками на всю ширину; под ними крупные:
+        """Нижние ряды: «Сохранить», «Длинный снимок» (1.37) и «Другая область» равными кнопками на всю ширину; под ними крупные:
         слева широкая главная «Редактировать», справа поуже привычное «Скопировать и закрыть». Обе не уже своего текста."""
         big_y = by + bh_small + gap
-        mb, _ms = self._choice_mins(lv, {k: self._bar_label(k, v[0], lv) for k, v in texts.items()})
+        mb, small = self._choice_mins(lv, {k: self._bar_label(k, v[0], lv) for k, v in texts.items()})
         out = {}
         avail = inner - gap
         w_copy = max(mb["copy"], min(round(avail * self.CHOICE_COPY_SHARE), avail - mb["edit"]))
         w_edit = avail - w_copy
         out["edit"] = QRect(x0, big_y, w_edit, bh_big)
         out["copy"] = QRect(x0 + w_edit + gap, big_y, inner - w_edit - gap, bh_big)
-        w = avail // 2
-        out["save"] = QRect(x0, by, w, bh_small)
-        out["manual"] = QRect(x0 + w + gap, by, inner - w - gap, bh_small)
+        keys = [k for k in self.BAR_SMALL if k in small]
+        room = inner - gap * (len(keys) - 1)
+        if any(small[k] > room / len(keys) for k in keys):   # равные не помещаются: каждой свой текст, остаток поровну
+            extra = max(0, room - sum(small.values())) / len(keys)
+            widths = [small[k] + extra for k in keys]
+        else:
+            widths = [room / len(keys)] * len(keys)
+        acc = 0.0
+        for i, (k, w) in enumerate(zip(keys, widths)):
+            left, acc = round(acc) + i * gap, acc + w
+            right = inner if i == len(keys) - 1 else round(acc) + i * gap
+            out[k] = QRect(x0 + left, by, right - left, bh_small)
         return out
 
     BAR_PLACES = ("below", "above", "right", "left")   # куда ставить панель вне рамки, по порядку (1.31.1)
@@ -1323,8 +1397,7 @@ class RegionSelector(TranslateMixin, QWidget):
         n = len(top_keys)
         avail_t = inner - gap * (n - 1) if n else 0
         tmins = getattr(self, "_tile_mins", {})
-        # 1.36: «Закрепить» узкая плитка со значком, 1.36.3: и «Форма снимка»
-        fixed = {k: self.ICON_TILES[k] for k in top_keys if k in self.ICON_TILES} if lv["text"] else {}
+        fixed = getattr(self, "_tile_fixed", {})   # узкие плитки «Закрепить» и «Форма снимка» (_bar_sizes)
         share = [k for k in top_keys if k not in fixed]
         m = len(share)
         avail_s = avail_t - sum(fixed.values())
@@ -1346,17 +1419,18 @@ class RegionSelector(TranslateMixin, QWidget):
         by = ty + bh_tile + gap
         if choice:
             rects = self._choice_rects(lv, texts, x + bp, inner, by, bh_small, bh_big, gap)
-            for key in self.BAR_BOTTOM:
+            for key in (k for k in self.BAR_BOTTOM if k in rects):
                 buttons.append((key, texts[key][0], texts[key][1], rects[key]))
         else:
-            weights = [self.BAR_WEIGHTS[k] for k in self.BAR_BOTTOM]
-            avail = inner - (len(self.BAR_BOTTOM) - 1) * gap
+            keys = [k for k in self.BAR_BOTTOM if k in texts]
+            weights = [self.BAR_WEIGHTS[k] for k in keys]
+            avail = inner - (len(keys) - 1) * gap
             widths = [avail * w / sum(weights) for w in weights]
-            if any(w < mins[k] for w, k in zip(widths, self.BAR_BOTTOM)):
-                extra = avail - sum(mins[k] for k in self.BAR_BOTTOM)
-                widths = [mins[k] + extra * w / sum(weights) for k, w in zip(self.BAR_BOTTOM, weights)]
+            if any(w < mins[k] for w, k in zip(widths, keys)):
+                extra = avail - sum(mins[k] for k in keys)
+                widths = [mins[k] + extra * w / sum(weights) for k, w in zip(keys, weights)]
             bx = float(x + bp)
-            for key, w in zip(self.BAR_BOTTOM, widths):
+            for key, w in zip(keys, widths):
                 left, right = round(bx), round(bx + w)
                 buttons.append((key, texts[key][0], texts[key][1], QRect(left, by, right - left, bh_btn)))
                 bx += w + gap
@@ -1406,7 +1480,7 @@ class RegionSelector(TranslateMixin, QWidget):
         return buttons, bar, hint
 
     # в режиме перевода не работают (1.36.3: и форма снимка)
-    BAR_DISABLED_IN_TR = ("copy", "edit", "save", "ocr", "record", "full", "phone", "form", "form_menu")
+    BAR_DISABLED_IN_TR = ("copy", "edit", "save", "long", "ocr", "record", "full", "phone", "form", "form_menu")
 
     @dynamic
     def BAR_TR_BLOCKED(self):
@@ -1511,6 +1585,8 @@ class RegionSelector(TranslateMixin, QWidget):
             if rect.contains(pos):
                 if key == "form" and self._form_arrow_at(rect, pos):
                     return "form_menu"
+                if key == "translate" and self._translate_arrow_w() and pos.x() >= rect.right() - self._translate_arrow_w():
+                    return "translate_menu"
                 return key
         for key, _text, rect, _on in self.chip_rects:
             if rect.contains(pos):
@@ -1549,7 +1625,7 @@ class RegionSelector(TranslateMixin, QWidget):
             p.drawText(QRect(t.left(), t.top(), t.width(), line), Qt.AlignmentFlag.AlignCenter, self._full_title())
             phys = self.to_physical(self.kept)
             screens = len(QGuiApplication.screens())
-            sub = f"{phys.width()} × {phys.height()} px" + (tr("selector.monitors", n=screens) if screens > 1 and self._selected_mon() is None else "")
+            sub = f"{phys.width()} × {phys.height()} {tr('common.px')}" + (tr("selector.monitors", n=screens) if screens > 1 and self._selected_mon() is None else "")
             p.setFont(small_font)
             p.setPen(QColor("#5a6270"))
             p.drawText(QRect(t.left(), t.top() + line + 2, t.width(), t.height() - line - 2),
@@ -1575,14 +1651,16 @@ class RegionSelector(TranslateMixin, QWidget):
         hovered_text = None
         choice = self._choice(lv)
         for key, text, short, rect in buttons:
-            hover = key == self.hover_button or (key == "form" and self.hover_button == "form_menu")
+            hover = key == self.hover_button or (self.hover_button == key + "_menu")
             blocked = self.translate_mode and key in self.BAR_DISABLED_IN_TR
             p.setOpacity(0.38 if blocked else 1.0)   # режим перевода: эти кнопки не работают, рисуются бледными
             if hover:
                 hovered_text = self.BAR_TR_BLOCKED if blocked else (
                     f"{text} · {short}" if key == "phone" else
                     f"{text} {self.BAR_SUB[key]} ({short})" if key == "pin" else
-                    self.form_hint(short) if key == "form" else f"{text} ({short})")
+                    self.form_hint(short) if key == "form" else
+                    f"{tr('dlinnyy.tile_tip')} ({short})" if key == "long" else
+                    self.translate_hint(short) if key == "translate" else f"{text} ({short})")
                 if choice and not blocked and key in ("edit", "manual"):   # пояснение, убранное с кнопки, остаётся в подсказке
                     hovered_text += " · " + self.BAR_SUB[key]
             if choice and key in self.BAR_BOTTOM:
@@ -1631,17 +1709,24 @@ class RegionSelector(TranslateMixin, QWidget):
             isize = lv["icon"] + (4 if key == "phone" else 0)
             ic = icons.icon(self.BAR_ICONS[key], narrow_icon or (self.BAR_SQUARE[key][1] if (lv["text"] and not tile)
                                                                    else self.BAR_ICON_COLORS[key]))
+            captioned = bool(lv["text"]) and self._tile_fixed.get(key, 0) > self.ICON_TILES.get(key, 0)
             if key == "form":
-                self._draw_form_tile(p, rect, isize)
+                self._draw_form_tile(p, rect, isize, label_font if captioned else None, fg)
                 continue
-            if tile and (not lv["text"] or key == "pin"):
+            aw = self._translate_arrow_w() if key == "translate" else 0
+            if aw:
+                self._draw_tile_arrow(p, rect, aw, self.hover_button == "translate_menu")
+                rect = rect.adjusted(0, 0, -aw, 0)   # значок и подписи по центру части без стрелки
+            if tile and (not lv["text"] or (key == "pin" and not captioned)):
                 ic.paint(p, QRect(rect.center().x() - isize // 2, rect.center().y() - isize // 2, isize, isize))
                 continue
             if tile:
                 # значок сверху, подпись снизу; вторая мелкая строка только у плитки «Перевести выделенное»
-                lines = self._wrap(fm_l, text, rect.width() - 12)
-                sub_text = self.BAR_SUB.get(key, "")
+                lines = [text] if captioned else self._wrap(fm_l, text, rect.width() - 12)
+                sub_text = "" if captioned else self.BAR_SUB.get(key, "")
                 total = isize + 4 + len(lines) * fm_l.height() + (fm_s.height() + 1 if sub_text else 0)
+                if total > rect.height() - 6:   # тесно (узкий экран): значок меньше, чтобы не упирался в край
+                    total, isize = total - (isize - 18), 18
                 top = rect.top() + (rect.height() - total) // 2
                 ic.paint(p, QRect(rect.center().x() - isize // 2, top, isize, isize))
                 p.setFont(label_font)
@@ -1656,7 +1741,7 @@ class RegionSelector(TranslateMixin, QWidget):
                     p.drawText(QRect(rect.left(), ty + 1, rect.width(), fm_s.height()), Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter, sub_text)
                 continue
             # нижние кнопки: значок слева, справа подпись и (на широких размерах) вторая мелкая строка
-            if not lv["text"] and key in ("save", "edit"):
+            if not lv["text"] and key in ("save", "long", "edit"):
                 ic.paint(p, QRect(rect.center().x() - isize // 2, rect.center().y() - isize // 2, isize, isize))
                 continue
             bl_font, bs_font = self._bar_bfonts(lv)   # свои имена: fm_l, fm_s, small_font нужны ниже строке режима перевода
@@ -1749,19 +1834,49 @@ class RegionSelector(TranslateMixin, QWidget):
         self._draw_novoe(p, buttons)
         p.restore()
 
-    def _draw_form_tile(self, p: QPainter, rect: QRect, isize: int):
-        """Плитка «Форма снимка»: значок текущей формы (или той, что включит щелчок) и стрелка меню справа."""
+    def translate_hint(self, key_name="Ctrl+L") -> str:
+        """Строка подсказки над плиткой «Перевести» или над её стрелкой."""
+        if self.hover_button == "translate_menu":
+            return f"{tr('selector.btn_translate_pick')} ({i18n_keys('Ctrl+P')})"
+        text = f"{tr('selector.btn_translate')} ({key_name})"
+        return text if self.translate_mode else text + " · " + tr("selector.tip_translate_arrow")
+
+    def _draw_tile_arrow(self, p: QPainter, rect: QRect, width: int, hover: bool):
+        """Стрелка меню у правого края плитки; под курсором подсвечена своя часть плитки."""
+        if hover:
+            p.save()
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(QColor(0, 0, 0, 22))
+            p.drawRoundedRect(QRectF(rect.right() - width, rect.top() + 3, width - 2, rect.height() - 6), 6, 6)
+            p.restore()
+        p.save()
+        p.setPen(QPen(QColor("#5a6270"), 1.6, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+        cx, cy = rect.right() - width / 2 - 1, rect.center().y() + 1
+        p.drawPolyline([QPointF(cx - 3.5, cy - 2), QPointF(cx, cy + 1.8), QPointF(cx + 3.5, cy - 2)])
+        p.restore()
+
+    def _draw_form_tile(self, p: QPainter, rect: QRect, isize: int, font=None, color_text=None):
+        """Плитка «Форма снимка»: значок текущей формы (или той, что включит щелчок), стрелка меню справа и, если
+        плитка широкая (font), подпись под значком."""
         from . import icons
         shown = self.form if not self.form.is_rect else forma.last_form(self._form_config())
         color = self.BAR_ICON_COLORS["form"]
         aw = self.BAR_FORM_ARROW if rect.width() >= self.BAR_FORM_W - 2 else 0
         body = QRect(rect.left(), rect.top(), rect.width() - aw, rect.height())
-        icons.icon("form_" + forma.icon_code(shown), color).paint(
-            p, QRect(body.center().x() - isize // 2 + (2 if aw else 0), body.center().y() - isize // 2, isize, isize))
+        icon = icons.icon("form_" + forma.icon_code(shown), color)
+        if font is None:
+            icon.paint(p, QRect(body.center().x() - isize // 2 + (2 if aw else 0), body.center().y() - isize // 2,
+                                isize, isize))
+        else:
+            fm = QFontMetrics(font)
+            top = body.top() + (body.height() - isize - 4 - fm.height()) // 2
+            icon.paint(p, QRect(body.center().x() - isize // 2 + 2, top, isize, isize))
+            p.setFont(font)
+            p.setPen(color_text)
+            p.drawText(QRect(body.left() + 2, top + isize + 4, body.width(), fm.height()),
+                       Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter, self._caption("form", ""))
         if aw:
-            p.setPen(QPen(QColor("#5a6270"), 1.6, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
-            cx, cy = rect.right() - aw / 2 - 1, rect.center().y() + 1
-            p.drawPolyline([QPointF(cx - 3.5, cy - 2), QPointF(cx, cy + 1.8), QPointF(cx + 3.5, cy - 2)])
+            self._draw_tile_arrow(p, rect, aw, False)
 
     def _form_arrow_at(self, rect: QRect, pos: QPoint) -> bool:
         """Нажатие на стрелку плитки формы (правая часть): меню форм, а не включение."""
@@ -1991,6 +2106,7 @@ class RegionSelector(TranslateMixin, QWidget):
         """Список окон пришёл (windows.WindowList). Окно выделения само в списке не нужно: на случай, если Shell
         успел его увидеть, выбрасывается окно этой же программы, накрывающее почти весь стол."""
         import os
+        from . import windows
         if self._done:
             return
         own, area = os.getpid(), QRect(self.origin, self.size())
@@ -2002,6 +2118,7 @@ class RegionSelector(TranslateMixin, QWidget):
         self.windows = [w for w in wl.windows if not ours(w)]
         self.windows_complete = wl.complete
         self.windows_ext = wl.ext_state
+        self.windows_ext_outdated = windows.ext_outdated(wl)
         self.windows_failed = wl.failed
         self.windows_state = "ready"   # чип уже стоит с начала («loading»): панель не двигается, перетащенная остаётся
         if self._win_open_pending:
@@ -2028,12 +2145,13 @@ class RegionSelector(TranslateMixin, QWidget):
     def _window_menu(self):
         """Список окон: сверху вниз по наложению, по мониторам; свёрнутые в конце. Справа приглушённо: монитор (если
         их несколько) или «свёрнуто». Наведение на строку показывает рамку окна на экране. Дополнение GNOME старое
-        или не стоит: сверху пояснение и пункт «Обновить» («Установить»), ниже неполный список окон XWayland."""
+        или не стоит: сверху пояснение и пункт «Обновить» («Установить»), ниже неполный список окон XWayland. Список
+        полный, но дополнение можно обновить ради скорости (1.37): то же внизу, списку оно не мешает."""
         from PyQt6.QtGui import QIcon
         from PyQt6.QtWidgets import QMenu
         from . import icons
         from .menus import style_menu
-        from .windows import EXT_MISSING, EXT_OLD, EXT_SLOW, display_app, menu_app_name
+        from .windows import EXT_FAST, EXT_MISSING, EXT_OLD, EXT_SLOW, display_app, menu_app_name
         TITLE_MAX, TITLE_MIN = 72, 40   # заголовок с именем программы не длиннее 72 знаков; заголовок не короче 40
         TEXT_PX = 480                   # и не шире 480 точек: меню вместе со значком и «Экран 2» около 700
         from .menus import FONT_PX
@@ -2044,16 +2162,18 @@ class RegionSelector(TranslateMixin, QWidget):
         title_font.setPixelSize(FONT_PX)   # как ClipMenuStyle._font: тем же шрифтом считается и рисуется
         title_fm = QFontMetrics(title_font)
         menu.setObjectName("clipsdWindowList")
+
+        def update_item(text):
+            act = menu.addAction(QIcon(icons.icon("update", "#1e78ff")), text)
+            act.setObjectName("clipsdUpdateExtension")
+            act.triggered.connect(self._update_extension)
         if self.windows_ext in (EXT_OLD, EXT_MISSING):
             if self.window_ext_relogin:
                 self._menu_note(menu, tr("selector.win_relogin"))
             else:
                 old = self.windows_ext == EXT_OLD
                 self._menu_note(menu, tr("selector.win_need_update" if old else "selector.win_need_install"))
-                act = menu.addAction(QIcon(icons.icon("update", "#1e78ff")),
-                                     tr("selector.win_do_update" if old else "selector.win_do_install"))
-                act.setObjectName("clipsdUpdateExtension")
-                act.triggered.connect(self._update_extension)
+                update_item(tr("selector.win_do_update" if old else "selector.win_do_install"))
             menu.addSeparator()
         elif self.windows_ext == EXT_SLOW:
             self._menu_note(menu, tr("selector.win_slow"))   # Shell занят: список полный придёт позже
@@ -2097,6 +2217,14 @@ class RegionSelector(TranslateMixin, QWidget):
                 # окно рисуется чёрным), ни у Windows (PrintWindow), ни у X11; его надо сначала развернуть
                 act.setEnabled(not w.minimized)
                 act.setProperty("clipsd_soft", w.minimized)
+        if self.windows_ext_outdated:
+            from . import gnome_ext
+            menu.addSeparator()
+            if self.window_ext_relogin or gnome_ext.version_on_disk() >= EXT_FAST:
+                self._menu_note(menu, tr("selector.win_fast_relogin"))   # новое уже в папке, ждёт входа в систему
+            else:
+                self._menu_note(menu, tr("selector.win_fast_update"))
+                update_item(tr("selector.win_do_update"))
         menu.aboutToHide.connect(self._window_menu_closed)
         return menu
 
@@ -2519,6 +2647,9 @@ class RegionSelector(TranslateMixin, QWidget):
         if action == "phone":
             self.open_phone()
             return
+        if action == "long":
+            self.start_long(self.kept)
+            return
         if action == "pin":
             self.pin_here()
             return
@@ -2539,8 +2670,9 @@ class RegionSelector(TranslateMixin, QWidget):
         if action == "translate":
             self.start_translate()
             return
-        if action == "translate_pick":
-            self.start_translate_pick()
+        if action == "translate_menu":
+            if not self.translate_mode:
+                self.translate_menu()
             return
         if action == "settings":
             self._open_settings()
@@ -2548,6 +2680,31 @@ class RegionSelector(TranslateMixin, QWidget):
         self.action = action
         # Запись видео ведёт встроенная запись системы: наш снимок не нужен, окно выделения просто закрываем
         self._finish(None if action == "record" else self.kept)
+
+    # --- длинный снимок (1.37) ----------------------------------------------------------------------------------
+
+    def long_enabled(self) -> bool:
+        """Плитка «Длинный снимок»: её умеет программа (не учебное окно) и рабочий стол, и рамка обычная, не весь экран."""
+        if self.full_mode or not hasattr(self.lang_ctx, "start_long_shot"):
+            return False
+        from .dlinnyy_ui import supported
+        return supported()
+
+    def enter_long(self):
+        """Режим «обведите то, что прокручивается»: отпустили мышь, и длинный снимок начался."""
+        from . import hints
+        self.long_mode = True
+        if self.kept is not None:
+            self.clear_kept()
+        hints.hint(self, tr("dlinnyy.select_hint"))
+
+    def start_long(self, sel):
+        """Окно выделения закрывается, снимок области программа начинает сама (app.start_long_shot)."""
+        if sel is None or self._done:
+            return
+        self.action = "long"
+        self.long_rect = sel.translated(self.origin)
+        self._finish(None)
 
     def _tr_bar_press(self, event) -> bool:
         """Режим перевода: нажатие на кнопку панели или на её свободное место (перенос панели)."""
@@ -2610,9 +2767,12 @@ class RegionSelector(TranslateMixin, QWidget):
         if button:
             self._do(button)
             return
-        if event.button() == Qt.MouseButton.RightButton and not on_edge and self._button_at(pos) in ("form", "form_menu") \
-                and not self.translate_mode:
+        under = self._button_at(pos) if event.button() == Qt.MouseButton.RightButton and not on_edge else None
+        if under in ("form", "form_menu") and not self.translate_mode:
             self.form_menu()   # 1.36.3: правый щелчок по плитке формы открывает меню форм, окно не закрывается
+            return
+        if under in ("translate", "translate_menu") and not self.translate_mode:
+            self.translate_menu()   # 1.37: так же у плитки «Перевести»
             return
         if event.button() == Qt.MouseButton.RightButton:
             self._finish(None)
@@ -2724,11 +2884,17 @@ class RegionSelector(TranslateMixin, QWidget):
             screen = QGuiApplication.screenAt(self.mapToGlobal(self.cursor_pos))
             geo = screen.geometry() if screen else QGuiApplication.primaryScreen().geometry()
             self.start = None
+            if self.long_mode:   # щелчок без протягивания: длинный снимок всего монитора
+                self.start_long(geo.translated(-self.origin).intersected(self.rect()))
+                return
             self.kept = geo.translated(-self.origin).intersected(self.rect())
             self.full_mode = True
             self.bar_anchor = None
             self._bar_forget()
             self.update()
+            return
+        if self.long_mode:
+            self.start_long(sel)
             return
         self._finish(sel)
 
@@ -2780,7 +2946,33 @@ class RegionSelector(TranslateMixin, QWidget):
         except (AttributeError, TypeError):
             return False
 
+    HELD_KEY_MS = 100   # повторы удержанной клавиши идут чаще, второе нажатие человеком так быстро не бывает
+
+    def _held_from_hotkey(self, event, release=False) -> bool:
+        """Клавиша нажата ещё до окна выделения и не отпущена: это хвост сочетания вызова (Alt+W), а не команда окну.
+        С 1.37 окно появляется раньше, чем палец уходит с клавиши, и повторы W без Alt открывали список окон.
+        Признак: первым событием клавиши здесь пришёл повтор или отпускание. Под X11 часть повторов приходит как обычные
+        пары «отпущена, нажата», поэтому клавиша считается удержанной, пока между её событиями нет паузы."""
+        code, now = event.nativeScanCode() or event.key(), event.timestamp()
+        if release:
+            if code in self._held_keys or code not in self._own_keys:
+                self._held_keys[code] = now
+            return False
+        if (event.isAutoRepeat() and code not in self._own_keys) \
+                or now - self._held_keys.get(code, now - self.HELD_KEY_MS) < self.HELD_KEY_MS:
+            self._held_keys[code] = now
+            return True
+        self._held_keys.pop(code, None)
+        self._own_keys.add(code)
+        return False
+
+    def keyReleaseEvent(self, event):
+        self._held_from_hotkey(event, release=True)
+        super().keyReleaseEvent(event)
+
     def keyPressEvent(self, event):
+        if self._held_from_hotkey(event):
+            return
         if self.tour is not None:
             self.tour.key(event)   # пока идёт знакомство, горячие клавиши окна выделения ничего не снимают
             return
@@ -2800,6 +2992,11 @@ class RegionSelector(TranslateMixin, QWidget):
                 self.print_here()   # 1.36: Ctrl+Shift+P печатает выделенную область (Ctrl+P здесь «Перевести выделенное»)
             return
         if self._tr_key(event):
+            return
+        if (event.key() == Qt.Key.Key_Menu or (event.key() == Qt.Key.Key_F10
+                and event.modifiers() == Qt.KeyboardModifier.ShiftModifier)) and self.translate_enabled() \
+                and self.kept is not None and self.start is None and self.pending is None:
+            self.translate_menu()
             return
         if event.key() == Qt.Key.Key_L and event.modifiers() & Qt.KeyboardModifier.ControlModifier \
                 and self.translate_enabled() and self.pending is None:
@@ -2845,6 +3042,14 @@ class RegionSelector(TranslateMixin, QWidget):
             action = {Qt.Key.Key_C: "copy", Qt.Key.Key_S: "save", Qt.Key.Key_R: "record", Qt.Key.Key_T: "ocr"}[event.key()]
             if action != "ocr" or getattr(self, "ocr_enabled", True):   # распознавание выключено: Ctrl+T ничего не делает
                 self._do(action)
+        elif event.modifiers() == Qt.KeyboardModifier.ControlModifier and event.key() == Qt.Key.Key_D \
+                and self.start is None and self.pending is None and not self.translate_mode and self.long_enabled():
+            if event.isAutoRepeat():
+                return
+            if self.kept is not None:
+                self.start_long(self.kept)   # Ctrl+D: длинный снимок рамки
+            else:
+                self.enter_long()            # рамки нет: сначала обвести
         elif self.full_mode and self.start is None and self.pending is None and len(self._mon_list()) > 1 \
                 and not event.modifiers() and Qt.Key.Key_0 <= event.key() <= Qt.Key.Key_9:
             n = event.key() - Qt.Key.Key_0   # 0: все мониторы, 1..9: монитор по номеру
@@ -2956,7 +3161,7 @@ class RegionSelector(TranslateMixin, QWidget):
 
     def open_phone(self):
         """Плитка «С телефона»: окно выделения закрывается без снимка, открывается то же окно приёма, что у пункта
-        «Скриншот/фото с телефона» в меню значка (phone_ui.open_phone). Фото приходит в редактор; если выделение было
+        «С телефона» в меню значка (phone_ui.open_phone). Фото приходит в редактор; если выделение было
         открыто из редактора («Новый снимок» поверх него), фото вставляется в этот редактор."""
         ctx = self.lang_ctx
         target = getattr(ctx, "insert_target", None)
@@ -2994,6 +3199,8 @@ class RegionSelector(TranslateMixin, QWidget):
             # дождаться снимка (set_desktop) или содержимого выбранного окна (_lift_done) и тогда вырезать
             self.pending = sel
             self.update()
+            if self.desktop is None and self.on_pending is not None:
+                self.on_pending(sel.translated(self.origin))
             return
         self._emit(sel)
 

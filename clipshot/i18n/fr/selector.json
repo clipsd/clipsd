@@ -31,7 +31,6 @@
   "selector.sub_retake_empty": "ou tracez sur une zone vide",
   "selector.sub_save_file": "dans un fichier",
   "selector.sub_translate": "ce cadre",
-  "selector.sub_translate_pick": "entourez un autre endroit",
   "selector.title_full": "Capture de tout l'écran",
   "selector.title_monitor": "Capture du moniteur {n}",
   "selector.tr_blocked": "Terminez d'abord la traduction : Esc",
@@ -60,6 +59,8 @@
   "selector.win_do_update": "Mettre à jour",
   "selector.win_do_install": "Installer",
   "selector.win_relogin": "Extension mise à jour : déconnectez-vous puis reconnectez-vous pour voir toutes les fenêtres",
+  "selector.win_fast_update": "Mettez à jour l’extension ClipSD pour GNOME : les captures seront plus rapides",
+  "selector.win_fast_relogin": "Extension mise à jour : déconnectez-vous puis reconnectez-vous pour des captures plus rapides",
   "selector.win_closed": "Impossible de capturer la fenêtre en entier : la capture montre ce qui était visible à l’écran",
   "selector.win_min_failed": "Cette fenêtre est réduite",
   "selector.win_min_failed_sub": "Restaurez-la et refaites la capture",
@@ -72,5 +73,8 @@
   "selector.saved_already": "Déjà enregistré : {name}",
   "selector.save_failed": "Impossible d'enregistrer la capture",
   "selector.form_tip_off": "Forme de la capture ({hotkey}) : un clic active « {name} », flèche : toutes les formes",
-  "selector.form_tip_on": "Forme de la capture : {name} ({hotkey}) · clic : rectangle, flèche : toutes les formes"
+  "selector.form_tip_on": "Forme de la capture : {name} ({hotkey}) · clic : rectangle, flèche : toutes les formes",
+  "selector.btn_translate_tile": "Traduire",
+  "selector.short_form": "Forme",
+  "selector.tip_translate_arrow": "flèche : autre endroit"
 }

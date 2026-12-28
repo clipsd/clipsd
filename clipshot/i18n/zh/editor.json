@@ -235,5 +235,6 @@
   "editor.zoom_in_tip": "放大（Ctrl+加号，Ctrl+滚轮向上）",
   "editor.zoom_out_tip": "缩小（Ctrl+减号，Ctrl+滚轮向下）",
   "editor.zoom_reset_tip": "恢复 100% 缩放（Ctrl+0）",
-  "editor.autosave_failed": "截图文件未更新：磁盘已满或文件夹无法访问。请将截图保存到其他位置。"
+  "editor.autosave_failed": "截图文件未更新：磁盘已满或文件夹无法访问。请将截图保存到其他位置。",
+  "editor.autosave_apart": "截图文件已被其他程序修改，因此保持原样。您的修改已另存在旁边：{path}"
 }

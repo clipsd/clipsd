@@ -45,7 +45,7 @@
   "app.tray_tip": "ClipSD: zrzut obszaru ({hotkey})",
   "app.ext_installed_title": "Rozszerzenie ClipSD zainstalowane",
   "app.ext_updated_title": "Rozszerzenie ClipSD zaktualizowane",
-  "app.ext_relogin_text": "Aby ClipSD widział wszystkie okna, wyloguj się raz i zaloguj ponownie: tak GNOME wczytuje rozszerzenie. Przedtem zapisz pracę w otwartych programach.",
+  "app.ext_relogin_text": "Aby rozszerzenie zaczęło działać, wyloguj się raz i zaloguj ponownie: tak GNOME wczytuje rozszerzenie. Przedtem zapisz pracę w otwartych programach.",
   "app.ext_logout": "Wyloguj się…",
   "app.ext_old_title": "Znaleziono stare rozszerzenie ClipSD",
   "app.ext_old_text": "Lista okien działa dzięki rozszerzeniu GNOME. Znaleziono jego starą wersję, zainstalowaną wcześniej ręcznie, której ClipSD nie może zaktualizować. Kliknij „Zastąp”: stara wersja zostanie wyłączona i odłożona na bok (jej folder zostanie zachowany), a na jej miejsce trafi aktualna.",

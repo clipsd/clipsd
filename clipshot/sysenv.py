@@ -113,6 +113,53 @@ def open_url(url) -> bool:
 
 
 
+_waiting = set()   # answers of the file manager that are still on the way (show_in_folder)
+
+
+def show_in_folder(path: str) -> bool:
+    """Open the folder of a file in the file manager with the file selected (1.37); the folder alone when the file
+    manager cannot select."""
+    from PyQt6.QtCore import QUrl
+    path = os.path.abspath(path)
+    if sys.platform == "win32":
+        import subprocess
+        try:   # explorer.exe lives in the Windows folder, not in System32; its /select, takes the path in the same word
+            explorer = os.path.join(os.path.dirname(_system_dir()), "explorer.exe")
+            subprocess.Popen(f'"{explorer}" /select,"{path}"', env=child_env())
+            return True
+        except OSError:
+            pass
+    elif sys.platform.startswith("linux"):
+        try:
+            from PyQt6.QtCore import QMetaType
+            from PyQt6.QtDBus import (QDBusArgument, QDBusConnection, QDBusMessage, QDBusPendingCallWatcher,
+                                      QDBusPendingReply)
+            bus = QDBusConnection.sessionBus()
+            if bus.isConnected():
+                msg = QDBusMessage.createMethodCall("org.freedesktop.FileManager1", "/org/freedesktop/FileManager1",
+                                                    "org.freedesktop.FileManager1", "ShowItems")
+                uris = QDBusArgument()   # a Python list goes out as "av", and the file manager takes only "as"
+                uris.add([QUrl.fromLocalFile(path).toString(QUrl.ComponentFormattingOption.FullyEncoded)],
+                         QMetaType.Type.QStringList.value)
+                msg.setArguments([uris, ""])
+                watcher = QDBusPendingCallWatcher(bus.asyncCall(msg, 20000))   # a file manager not started yet may take ten seconds
+
+                def answered(_w):
+                    _waiting.discard(watcher)
+                    try:
+                        failed = QDBusPendingReply(watcher).isError()   # PyQt6: the watcher itself has no isError()
+                    except Exception:   # another build of PyQt6: the folder opens in any case
+                        failed = True
+                    if failed:
+                        open_url(QUrl.fromLocalFile(os.path.dirname(path)))
+                _waiting.add(watcher)
+                watcher.finished.connect(answered)
+                return True
+        except Exception:   # no QtDBus, or another build of PyQt6 that wants other types
+            pass
+    return open_url(QUrl.fromLocalFile(os.path.dirname(path)))
+
+
 def _system_dir() -> str:
     """Windows: system folder of programs that run natively in this process: System32 (GetSystemDirectoryW); a 32-bit
     ClipSD on 64-bit Windows: Sysnative (the real System32, not SysWOW64). OSError when Windows does not answer."""

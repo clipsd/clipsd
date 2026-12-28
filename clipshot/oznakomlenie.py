@@ -63,11 +63,14 @@ CATALOG = (
     ("pechat", "save", "print", "widget", "print_button", None, None),   # 1.36
     ("settings", "settings", "settings", "widget", "settings_button", None, None),
     ("help", "settings", "help", "widget", "help_button", None, None),
-    ("pdf", "save", "print", "widget", "print_button", None, None),   # 1.36: PDF: стрелка «Печать ▾» и окно «Сохранить»
+    ("pdf", "save", "pdf", "widget", "print_button", None, None),   # 1.36: PDF: стрелка «Печать ▾» и окно «Сохранить»
     # новинки 1.36
     ("zakrepit", "snimok", "pin", "panel", "pin", None, "region"),
     ("qr_chtenie", "text", "qr", "widget", "qr_button", None, None),   # на учебном снимке нарисован QR-код
     ("pipetka", "pometki", "pipette", "tool", "pipette", None, None),
+    # новинки 1.37
+    ("dlinnyy", "snimok", "long", "panel", "long", None, "region"),
+    ("istoriya", "save", "history", "widget", "history_button", None, None),
 )
 BY_ID = {c[0]: c for c in CATALOG}
 NEW_KEYS = {c[0] for c in CATALOG if c[0] in {it[1] for it in novoe.ITEMS}}   # какие пункты бывают «новыми»
@@ -273,6 +276,10 @@ def make_editor_class():
         def insert_from_phone(self):
             self._host.explain("phone_editor")
 
+        def open_history(self):
+            super().open_history()   # в учебном редакторе: плашка, что история открывается из обычного
+            self._host.lesson.note("istoriya")
+
         def start_tour(self, *_a, **_k):
             self.show_toast(tr("ozn.hint_tour"))   # F1 и «Знакомство» в «?»: окно «Ознакомление» и есть знакомство
 
@@ -330,66 +337,86 @@ def _fit_text(p: QPainter, rect: QRectF, text: str, align, base_px: int, color: 
     p.drawText(rect, flags, text)
 
 
+def _two_lines(fm: QFontMetrics, text: str) -> int:
+    """Самая малая ширина, при которой подпись помещается в две строки (или в одну, если слово одно)."""
+    words = text.split() or [""]
+    cuts = range(1, len(words)) if len(words) > 1 else (1,)
+    return min(max(fm.horizontalAdvance(" ".join(words[:i])), fm.horizontalAdvance(" ".join(words[i:]))) for i in cuts)
+
+
 def panel_pixmap(target: str, dark: bool, width: int = 640) -> QPixmap:
-    """Панель, как после Alt+W: сверху плитки, чип «Открытые окна ▾», снизу четыре кнопки. Нужное место обведено."""
-    from .dialogs import PALETTES
-    from .selector import RegionSelector
-    c = PALETTES[bool(dark)]
+    """Панель, как после Alt+W: сверху плитки, под ними три обычные кнопки, две крупные и чип «Открытые окна ▾».
+    Настоящая панель светлая при любом оформлении программы, учебная такая же (1.37). Нужное место обведено."""
+    from .selector import RegionSelector as RS
     dpr = 2
-    h = 272
+    h = 268
+    text, muted, line, soft = QColor("#16181c"), QColor("#5f6875"), QColor("#d9dde4"), QColor("#f5f6f8")
     pix = QPixmap(width * dpr, h * dpr)
     pix.setDevicePixelRatio(dpr)
     pix.fill(Qt.GlobalColor.transparent)
     p = QPainter(pix)
     p.setRenderHint(QPainter.RenderHint.Antialiasing)
-    p.setPen(QPen(QColor(c["edge"]), 1))
-    p.setBrush(QColor(c["card"]))
-    frame = QRectF(0.5, 0.5, width - 1, h - 1)
-    p.drawRoundedRect(frame, 12, 12)
-    font = QFont()
-    font.setPixelSize(13)
-    p.setFont(font)
-    fm = QFontMetrics(font)
+    p.setPen(QPen(QColor("#00aeff"), 2))
+    p.setBrush(QColor("#ffffff"))
+    frame = QRectF(1, 1, width - 2, h - 2)
+    p.drawRoundedRect(frame, 11, 11)
     marks = {}
-    top = ("record", "full", "ocr", "phone", "translate", "translate_pick")
-    labels = {b[0]: tr(b[1]) for b in RegionSelector.BAR_BUTTONS}
-    tile_w = (width - 24 - 5 * 8) / 6
-    for i, key in enumerate(top):
-        r = QRectF(12 + i * (tile_w + 8), 14, tile_w, 88)
-        marks[key] = r
-        p.setPen(QPen(QColor(c["line"]), 1))
-        p.setBrush(QColor(c["soft"]))
+    labels = {b[0]: tr(b[1]) for b in RS.BAR_BUTTONS}
+    pad, gap = 12, 6
+    center, vmid = Qt.AlignmentFlag.AlignCenter, Qt.AlignmentFlag.AlignVCenter
+    top_flags = Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop
+
+    def box(r, bg=soft, edge=line, pen=1):
+        p.setPen(QPen(QColor(edge), pen))
+        p.setBrush(QColor(bg))
         p.drawRoundedRect(r, 8, 8)
-        icon = {"record": "record", "full": "fullscreen", "ocr": "ocr", "phone": "phone", "translate": "translate_pick",
-                "translate_pick": "translate_all"}.get(key, "info")
-        col = novoe.ICON_COLORS.get(icon, DEFAULT_ICON)[1 if dark else 0]
-        icons.icon(icon, col).paint(p, QRect(int(r.center().x()) - 12, int(r.top()) + 8, 24, 24))
-        _fit_text(p, QRectF(r.left() + 4, r.top() + 38, r.width() - 8, 46), labels.get(key, ""),
-                  Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop, 13, QColor(c["text"]))
-    chip = QRectF(12, 114, 200, 30)
+
+    def icon(key, x, y, size=20):
+        icons.icon(RS.BAR_ICONS[key], RS.BAR_ICON_COLORS[key]).paint(p, QRect(int(x), int(y), size, size))
+
+    # верхний ряд: ширина плитки по подписи в две строки, остаток поровну; «Форма» значком со стрелкой
+    free = width - 2 * pad - gap * (len(RS.BAR_TOP) - 1) - RS.BAR_FORM_W
+    named = [k for k in RS.BAR_TOP if k != "form"]
+    for px in range(12, 8, -1):
+        f = QFont()
+        f.setPixelSize(px)
+        fm = QFontMetrics(f)
+        need = {k: _two_lines(fm, labels[k]) + 14 for k in named}
+        if sum(need.values()) <= free:
+            break
+    extra = (free - sum(need.values())) / len(named)
+    x = float(pad)
+    for key in RS.BAR_TOP:
+        r = QRectF(x, 12, RS.BAR_FORM_W if key == "form" else need[key] + extra, 78)
+        x += r.width() + gap
+        marks[key] = r
+        box(r)
+        if key == "form":
+            icon(key, r.left() + 8, r.center().y() - 10)
+            _fit_text(p, QRectF(r.right() - 16, r.top(), 12, r.height()), "▾", center, 11, muted)
+            continue
+        icon(key, r.center().x() - 10, r.top() + 9)
+        _fit_text(p, QRectF(r.left() + 5, r.top() + 34, r.width() - 10, 42), labels[key], top_flags, px, text)
+    # средний ряд: три обычные кнопки
+    w = (width - 2 * pad - 2 * gap) / 3
+    for i, key in enumerate(RS.BAR_SMALL):
+        r = QRectF(pad + i * (w + gap), 96, w, 36)
+        marks[key] = r
+        box(r)
+        icon(key, r.left() + 10, r.top() + 8)
+        _fit_text(p, r.adjusted(38, 2, -8, -2), labels[key], vmid | Qt.AlignmentFlag.AlignLeft, 13, text)
+    # крупные: зелёная главная «Редактировать» и «Скопировать и закрыть»
+    big = (width - 2 * pad - gap) / 2
+    for i, (key, bg, edge, fg) in enumerate((("edit", "#157a40", "#0f5c30", "#ffffff"), ("copy", "#eaf6ee", "#157a40", "#0f5c30"))):
+        r = QRectF(pad + i * (big + gap), 138, big, 50)
+        marks[key] = r
+        box(r, bg, edge, 1 if i == 0 else 2)
+        _fit_text(p, r.adjusted(10, 4, -10, -4), labels[key], center, 14, QColor(fg))
+    chip = QRectF(pad, 196, 200, 28)
     marks["window"] = chip
-    p.setPen(QPen(QColor(c["line"]), 1))
-    p.setBrush(QColor(c["soft"]))
-    p.drawRoundedRect(chip, 14, 14)
-    _fit_text(p, chip.adjusted(14, 0, -10, 0), tr("selector.win_chip") + " ▾", Qt.AlignmentFlag.AlignVCenter, 13, QColor(c["text"]))
-    bottom = ("save", "edit", "manual", "copy")
-    weights = {"save": 1.0, "edit": 1.2, "manual": 1.4, "copy": 1.65}
-    total = sum(weights[k] for k in bottom)
-    free = width - 24 - 3 * 8
-    x = 12.0
-    for key in bottom:
-        w = free * weights[key] / total
-        r = QRectF(x, 158, w, 54)
-        x += w + 8
-        marks[key] = r
-        main = key == "edit"
-        p.setPen(QPen(QColor("#1f8a3b" if main else c["line"]), 1))
-        p.setBrush(QColor("#2db400" if main else c["soft"]))
-        p.drawRoundedRect(r, 8, 8)
-        _fit_text(p, r.adjusted(8, 4, -8, -4), labels.get(key, ""), Qt.AlignmentFlag.AlignCenter, 13,
-                  QColor("#ffffff" if main else c["text"]))
-    _fit_text(p, QRectF(12, 224, width - 24, 40), tr("ozn.panel_caption"), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
-              12, QColor(c["muted"]))
+    box(chip, "#eceef2", "#b8c0cc")
+    _fit_text(p, chip.adjusted(12, 0, -10, 0), tr("selector.win_chip") + " ▾", vmid, 13, text)
+    _fit_text(p, QRectF(pad, 228, width - 2 * pad, 34), tr("ozn.panel_caption"), vmid | Qt.AlignmentFlag.AlignLeft, 12, muted)
     PANEL_RECTS.clear()
     PANEL_RECTS.update(marks)
     PANEL_RECTS["frame"] = frame.adjusted(4, 4, -4, -4)
@@ -982,7 +1009,6 @@ QPushButton#oznBtn:disabled {{ color: {c['muted']}; }}
         b = self.next_button
         b.setVisible(0 <= i < len(self.order) - 1)
         self._lesson_finished = bool(primary)
-        self._place_next()
         self.refresh_primary()
 
     def refresh_primary(self):
@@ -1009,6 +1035,7 @@ QPushButton#oznBtn:disabled {{ color: {c['muted']}; }}
                 b.setObjectName(name)
                 b.style().unpolish(b)
                 b.style().polish(b)
+        self._place_next()   # зелёная кнопка жирная, то есть шире: ряд, в который всё входило, мог стать тесным
 
     def _place_next(self):
         """Все кнопки в одном ряду, «Следующая функция ›» справа. Не помещаются (узкое окно, длинные подписи): она

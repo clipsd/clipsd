@@ -191,6 +191,16 @@ def _unraisable_hook(unraisable):
     handle("при освобождении объекта", unraisable.exc_type, unraisable.exc_value, unraisable.exc_traceback)
 
 
+def print_by_lines() -> None:
+    """Сообщения программы (notify, автосохранение, снимок экрана) видны в журнале службы сразу. Не в терминале Python
+    копит вывод по 8 КБ, и строки попадали в journalctl через часы или только при выходе (1.37)."""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(line_buffering=True)
+        except (AttributeError, ValueError, OSError):   # вывода нет (сборка Windows без консоли) или он подменён
+            pass
+
+
 def install() -> None:
     """Ставит перехватчики. Вызывается в начале main() до создания QApplication и окон."""
     sys.excepthook = _excepthook

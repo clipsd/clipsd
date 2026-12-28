@@ -22,7 +22,7 @@
   "updater.error.checksum": "下载的文件已损坏并已删除。当前版本仍可正常使用。",
   "updater.error.download": "无法下载更新。当前版本仍可正常使用。请稍后再试。",
   "updater.error.expired": "更新信息的日期不符：已过期或日期在未来。请检查这台电脑的日期和时间。",
-  "updater.error.failed": "更新到版本 {version} 未完成。当前版本仍可正常使用。可以通过托盘图标菜单中的“检查更新”重试。",
+  "updater.error.failed": "更新到版本 {version} 未完成。当前版本仍可正常使用。可以通过时钟旁图标菜单中的“检查更新”重试。",
   "updater.error.install": "无法启动安装。当前版本仍可正常使用。",
   "updater.error.no_package": "版本 {version} 没有适用于此系统的安装文件。",
   "updater.error.no_space": "磁盘空间不足，无法更新：需要 {need} MB。",

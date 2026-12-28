@@ -13,7 +13,7 @@
   "feedback.thanks_text": "Your rating has been sent.",
   "feedback.thanks_sending": "Sending your rating…",
   "feedback.thanks_queued": "The rating server cannot be reached right now. ClipSD will send your rating by itself once the connection is back.",
-  "feedback.thanks_rejected": "The server did not accept the rating. Please try again later from the tray icon menu: “Rate ClipSD”.",
+  "feedback.thanks_rejected": "The server did not accept the rating. Please try again later from the menu of the icon near the clock: “Rate ClipSD”.",
   "feedback.catalogs_intro": "If you like, support ClipSD here too:",
   "feedback.catalog_github": "Star ClipSD on GitHub",
   "feedback.rate_in": "Rate on {name}",

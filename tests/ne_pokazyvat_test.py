@@ -217,7 +217,7 @@ fresh()
 a.config["novoe_window"] = V
 a.config["tour_done"] = False
 ed = a.open_editor(__import__("PyQt6.QtGui", fromlist=["QImage"]).QImage(900, 500, __import__("PyQt6.QtGui", fromlist=["QImage"]).QImage.Format.Format_RGB32), None)
-settle(100)
+settle(800)   # знакомство само приходит через 500 мс после открытия: дождаться, иначе на загруженной машине придёт второй раз
 if getattr(ed, "tour", None) is not None:
     ed.tour.finish()
 ed.tour = None

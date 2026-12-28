@@ -400,6 +400,31 @@ def _draw(name: str, p: QPainter, c: str):
         p.drawEllipse(center, 7.5, 7.5)
         p.setBrush(QColor("#ffffff") if c != "#ffffff" else QColor("#1e78ff"))
         p.drawEllipse(center, 3.2, 3.2)
+    elif name == "long":   # 1.37: длинный снимок: высокий лист, строки и стрелка вниз
+        p.setPen(_pen(c, 1.9))
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        p.drawPolyline(QPolygonF([QPointF(4, 14.5), QPointF(4, 3.5), QPointF(20, 3.5), QPointF(20, 14.5)]))
+        p.setPen(_pen(c, 1.5))
+        p.drawLine(QPointF(7.6, 7.4), QPointF(16.4, 7.4))
+        p.drawLine(QPointF(7.6, 10.6), QPointF(9.4, 10.6))
+        p.drawLine(QPointF(14.6, 10.6), QPointF(16.4, 10.6))
+        p.setPen(_pen(c, 2.1))
+        p.drawLine(QPointF(12, 10.4), QPointF(12, 20.4))
+        p.drawPolyline(QPolygonF([QPointF(8.2, 16.8), QPointF(12, 20.6), QPointF(15.8, 16.8)]))
+    elif name == "history":   # 1.37: история снимков: часы со стрелкой назад по кругу
+        p.setPen(_pen(c, 1.9))
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        p.drawArc(QRectF(4, 4, 16.5, 16.5), 160 * 16, -290 * 16)
+        p.drawPolyline(QPolygonF([QPointF(3.2, 4.6), QPointF(4.4, 9.6), QPointF(9.4, 8.6)]))
+        p.drawPolyline(QPolygonF([QPointF(12.2, 7.8), QPointF(12.2, 12.6), QPointF(15.4, 14.6)]))
+    elif name in ("left", "right", "cross"):   # 1.37, просмотр в истории: листать и закрыть
+        p.setPen(_pen(c, 2.2))
+        if name == "cross":
+            p.drawLine(QPointF(6.5, 6.5), QPointF(17.5, 17.5))
+            p.drawLine(QPointF(17.5, 6.5), QPointF(6.5, 17.5))
+        else:
+            x, way = (14.5, -6) if name == "left" else (9.5, 6)
+            p.drawPolyline(QPolygonF([QPointF(x, 5.5), QPointF(x + way, 12), QPointF(x, 18.5)]))
     elif name == "folder":   # 1.36, меню значка: папка со снимками
         p.setPen(_pen(c, 1.8))
         p.setBrush(Qt.BrushStyle.NoBrush)
@@ -556,6 +581,21 @@ def _draw(name: str, p: QPainter, c: str):
         p.drawRoundedRect(QRectF(3, 8, 18, 9), 2, 2)
         p.drawRect(QRectF(7, 14, 10, 7))
         p.drawPoint(QPointF(17.5, 11.2))
+    elif name == "pdf":
+        # Лист документа с загнутым углом и плашкой поперёк (1.37): «Сохранить в PDF», не принтер
+        p.setPen(_pen(c, 1.8))
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        p.drawPolyline(QPolygonF([QPointF(6, 11), QPointF(6, 3), QPointF(14.5, 3), QPointF(19, 7.5), QPointF(19, 11)]))
+        p.drawPolyline(QPolygonF([QPointF(14.5, 3), QPointF(14.5, 7.5), QPointF(19, 7.5)]))
+        p.drawPolyline(QPolygonF([QPointF(6, 18.5), QPointF(6, 21), QPointF(19, 21), QPointF(19, 18.5)]))
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(QColor(c))
+        p.drawRoundedRect(QRectF(3, 11, 18, 7.5), 2, 2)
+        p.setPen(QPen(QColor(0, 0, 0, 0), 0))
+        p.setCompositionMode(QPainter.CompositionMode.CompositionMode_Clear)
+        for x in (6.2, 10.9, 15.6):   # три «буквы» прорезями в плашке
+            p.fillRect(QRectF(x, 13, 2.4, 3.5), Qt.GlobalColor.black)
+        p.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceOver)
     elif name == "save":
         p.setPen(_pen(c, 1.8))
         p.setBrush(Qt.BrushStyle.NoBrush)

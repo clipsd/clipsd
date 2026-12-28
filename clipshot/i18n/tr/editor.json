@@ -235,5 +235,6 @@
   "editor.zoom_in_tip": "Yakınlaştır (Ctrl+artı, Ctrl+tekerlek yukarı)",
   "editor.zoom_out_tip": "Uzaklaştır (Ctrl+eksi, Ctrl+tekerlek aşağı)",
   "editor.zoom_reset_tip": "Ölçeği %100'e döndür (Ctrl+0)",
-  "editor.autosave_failed": "Ekran görüntüsü dosyası güncellenmedi: disk dolu veya klasöre erişilemiyor. Ekran görüntüsünü başka bir yere kaydedin."
+  "editor.autosave_failed": "Ekran görüntüsü dosyası güncellenmedi: disk dolu veya klasöre erişilemiyor. Ekran görüntüsünü başka bir yere kaydedin.",
+  "editor.autosave_apart": "Ekran görüntüsü dosyasını başka bir program değiştirdi, dosya olduğu gibi bırakıldı. Düzenlemeniz yanına kaydedildi: {path}"
 }

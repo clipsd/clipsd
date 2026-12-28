@@ -343,7 +343,7 @@ def two_screens():
     # новее и лежат выше; у среднего места для плашки нет
     before = list(translate_ui._floating)
     sel = selector()
-    sel._do("translate_pick")
+    sel.start_translate_pick()
     order = [("mid", piece(4)), ("top", piece(3)), ("bot", piece(5))] + \
         [(f"col{i}", r.adjusted(-8, -6, 8, 6).toAlignedRect()) for i, (r, _t, _f) in enumerate(COL2)]
     wins = {}
@@ -370,7 +370,7 @@ def two_screens():
     # вниз вместе с переводом. Плашка не выше 32 точек от верха монитора, не над куском
     before = list(translate_ui._floating)
     sel = selector()
-    sel._do("translate_pick")
+    sel.start_translate_pick()
     r = TOPLINE[0][0].adjusted(-8, -6, 8, 6).toAlignedRect()
     drag(sel, r.topLeft(), r.bottomRight())
     ws = new_windows(before)
@@ -398,7 +398,7 @@ def two_screens():
     # над куском едет влево до края экрана; окошко не зажато, плашка на экране, рамка на месте
     before = list(translate_ui._floating)
     sel = selector()
-    sel._do("translate_pick")
+    sel.start_translate_pick()
     r = CORNER[0][0].adjusted(-8, -6, 8, 6).toAlignedRect()
     drag(sel, r.topLeft(), r.bottomRight())
     ws = new_windows(before)
@@ -429,7 +429,7 @@ if MODE == "two":
 # --- 1. «Выделить и перевести», по кускам ---------------------------------------------------------------------------
 before = list(translate_ui._floating)
 sel = selector()
-sel._do("translate_pick")
+sel.start_translate_pick()
 check(sel.translate_mode, "«Выделить и перевести»: режим перевода")
 wins = []
 for i in (3, 4):   # первый и второй абзацы (0, 1: вкладка и адрес, 2: заголовок)
@@ -456,7 +456,7 @@ check_mask(wins, "два соседних абзаца")
 check(all(area_of(w).topLeft() == piece(i).topLeft() for w, i in zip(wins, (3, 4))),
       "после Esc рамки окошков остались на своих абзацах")
 # третий абзац сразу под вторым: снова «Выделить и перевести» в том же окне выделения
-sel._do("translate_pick")
+sel.start_translate_pick()
 r = piece(5)
 drag(sel, r.topLeft(), r.bottomRight())
 ws = new_windows(before)
@@ -472,7 +472,7 @@ areas = [area_of(w) for w in wins]
 check(not any(overlap(areas[a], areas[b]) for a in range(3) for b in range(a + 1, 3)),
       "три соседних абзаца: рамки окошков не налезают друг на друга")
 # кусок, обведённый поверх открытого окошка: сдвиг на минимум, на открытые окошки не ложится
-sel._do("translate_pick")
+sel.start_translate_pick()
 a0 = area_of(wins[0])
 r = QRect(a0.right() - 100, a0.top() + 8, 330, a0.height() - 16)
 drag(sel, r.topLeft(), r.bottomRight())

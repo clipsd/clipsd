@@ -211,6 +211,8 @@ class Dimmer(QWidget):
                        QPoint(hole.right() + 12, hole.top()), QPoint(hole.left() - 12 - w, hole.top()))
             pos = options[0]
             for p in options:
+                if p.x() == hole.left():   # под кнопкой или над ней у правого края: карточка сдвигается, а не ложится на кнопку
+                    p.setX(max(room.left(), min(p.x(), room.right() - w)))
                 r = QRect(p, self.bubble.size())
                 if room.contains(r) and not r.intersects(hole):
                     pos = p
@@ -423,6 +425,8 @@ def plan(ed, win, ident: str) -> list:
         return [Step("press", target, lambda: ident in noted)]
     if ident == "phone_editor":
         return [Step("press", target, lambda: "phone_editor" in noted)]
+    if ident == "istoriya":
+        return [Step("press", target, lambda: ident in noted, do=lambda: ed.history_button.click())]
     return [Step("press", target, lambda: False)]
 
 

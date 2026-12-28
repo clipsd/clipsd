@@ -5,7 +5,7 @@
   "settings.apply": "Zastosuj",
   "settings.auto_save": "Zapisuj każdy zrzut automatycznie (po zmianach w edytorze plik jest aktualizowany)",
   "settings.auto_save_dir": "Folder autozapisu:",
-  "settings.autostart": "Uruchamiaj razem z systemem (ikona w zasobniku)",
+  "settings.autostart": "Uruchamiaj razem z systemem (ikona przy zegarze)",
   "settings.both_layouts": "Od razu dla obu układów: łacińskiego i tego samego klawisza w układzie rosyjskim (Alt+W i Alt+Ц)",
   "settings.browse": "Przeglądaj…",
   "settings.browse_auto": "Folder autozapisu",
@@ -93,7 +93,7 @@
   "settings.sec_start": "Uruchamianie",
   "settings.sec_theme": "Styl i kolory",
   "settings.sec_translate": "Tłumaczenie z obrazu",
-  "settings.sec_tray": "Ikona w zasobniku",
+  "settings.sec_tray": "Ikona przy zegarze",
   "settings.sec_updates": "Aktualizacje",
   "settings.show_size": "Etykieta rozmiaru zaznaczenia (szer. × wys.)",
   "settings.show_zoom": "Lupa ze współrzędnymi i kolorem piksela",
@@ -122,5 +122,6 @@
   "settings.tray_region": "Zrzut obszaru",
   "settings.update_check": "Automatycznie sprawdzaj aktualizacje",
   "settings.update_check_tip": "Co 6 godzin ClipSD pyta stronę clipsd.github.io, czy jest nowa wersja, i proponuje jej instalację.",
-  "settings.version_line": "Wersja ClipSD {version}"
+  "settings.version_line": "Wersja ClipSD {version}",
+  "settings.hotkey_hint_latin": "Własny skrót krok po kroku: zaznacz potrzebne klawisze modyfikujące: Ctrl, Shift, Alt, Win (może być kilka, na przykład Ctrl+Alt+W to trzy klawisze) i wybierz klawisz z listy: litery, cyfry, F1–F24, Home, End, Page Up/Down, znaki. Albo kliknij „Zarejestruj…” i naciśnij jednocześnie wszystkie klawisze kombinacji."
 }

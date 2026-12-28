@@ -22,6 +22,7 @@ from .editor import OCR as OCR_TOOL, EditorWindow
 from .i18n import tr
 from .grab import DesktopGrabber, claim_shell_name, grab_qt, is_wayland, virtual_geometry
 from . import hidpi
+from . import istoriya
 from . import neighbor
 from .ipc import QUIT_COMMANDS, QUIT_FOR_UPDATE, socket_path
 from .sysenv import child_env, open_url
@@ -29,6 +30,7 @@ from .selector import RegionSelector
 
 # Под Wayland оверлей показывается чуть позже запроса снимка, чтобы не попасть в кадр самому.
 OVERLAY_DELAY_MS = 150
+OVERLAY_LATE_MS = 1000   # Shell молчит дольше: окно выделения показывается, даже если кадр ещё не взят
 
 from . import paths  # noqa: E402
 
@@ -43,6 +45,8 @@ DEFAULTS = {
     "auto_save": True,              # каждый снимок сразу сохраняется в auto_save_dir (после правок файл обновляется)
     "auto_save_dir": "~/Загрузки/Скриншоты" if os.path.isdir(os.path.expanduser("~/Загрузки"))
                      else "~/Downloads/Screenshots",
+    "history_edits": True,          # 1.37: хранить пометки, чтобы продолжить правку из «Истории снимков» (istoriya.py)
+    "history_text": False,          # 1.37: поиск в истории по тексту на снимках (читается на этом компьютере)
     "tool": "arrow",
     "color": "#d60808",
     "size": 2,
@@ -84,7 +88,7 @@ DEFAULTS = {
     "snapshot_size": "full",        # full: полное разрешение; screen: как на экране, 100% (уменьшено до размера в точках)
     "clip_html": hidpi.html_default(),   # в буфер вместе с картинкой HTML с размером в точках (при масштабе экрана ≠ 100%)
     "language": "auto",             # язык интерфейса: код (ru, en, de…) или auto = язык системы; см. language.config_choice
-    "phone_full_size": False,           # «Скриншот/фото с телефона»: сохранять фото в полном размере (выкл.: под экран компьютера)
+    "phone_full_size": False,           # «С телефона»: сохранять фото в полном размере (выкл.: под экран компьютера)
     "phone_wifi_note_hidden": False,   # «Фото с телефона»: напоминание «одна сеть Wi-Fi» больше не показывать
     "save_ask": True,               # True — Ctrl+S открывает окно выбора файла; False — сразу в save_dir            # [x, y, ш, в] прошлой области — предлагается при следующем снимке
 }
@@ -298,6 +302,13 @@ class WinHotkeys(threading.Thread):
             user32.UnregisterHotKey(None, hotkey_id)
 
 
+def history_window(ctx):
+    """Открытое окно «История снимков» или None."""
+    from PyQt6 import sip
+    win = getattr(ctx, "_history", None)
+    return win if win is not None and not sip.isdeleted(win) else None
+
+
 class Clipshot(QObject):
     command_received = pyqtSignal(str)
     hotkey_failed = pyqtSignal(str)   # из потока горячих клавиш (X11, Windows): сообщение в главный поток очередью
@@ -320,6 +331,9 @@ class Clipshot(QObject):
         self.editors = []
         self.insert_target = None   # редактор, в который кладётся следующий снимок области
         self.selector = None
+        from .istoriya_chtenie import Reading
+        self.reading = Reading(self)   # 1.37: слова на снимках для поиска в «Истории снимков»
+        self._long = None           # 1.37: идущий длинный снимок (dlinnyy_ui.LongShot)
         self.last_trigger = 0.0
         self.server = None
         self.tray = None
@@ -355,7 +369,7 @@ class Clipshot(QObject):
         300 мс. С region и full снимок запрошен с самого начала, ещё до открытия канала команд: вопрос quit-for-update
         в эти 300 мс получает «busy:selector», а не «ok», после которого программа осталась бы с окном выделения, и
         помощник смены версии остановил бы её силой (Н1 проверки 1.32.3)."""
-        if command in ("region", "full"):
+        if command in ("region", "full", "long"):
             self._capture_requested()
         from . import novoe
         if novoe.on_start(self.config):   # 1.34: первая установка или обновление (версия в настройках)
@@ -387,6 +401,10 @@ class Clipshot(QObject):
         self._start_rating()
         QTimer.singleShot(1800, self.restore_after_restart)
         QTimer.singleShot(60_000, self.startup_cleanup)   # 1.36.4 (В6, С11): остатки прошлых запусков
+        self._tidy_timer = QTimer(self)   # программа работает неделями: правки удалённых снимков не ждут перезапуска
+        self._tidy_timer.timeout.connect(istoriya.tidy_later)
+        self._tidy_timer.timeout.connect(lambda: self.reading.wake())
+        self._tidy_timer.start(istoriya.CLEANUP_EVERY * 1000)
         if os.name == "nt":
             try:
                 from . import win_hdr
@@ -524,6 +542,12 @@ class Clipshot(QObject):
             self.save_config()
         except Exception as exc:   # noqa: BLE001 — выход не должен упасть из-за записи настроек
             print(f"Не удалось записать настройки при выходе: {exc}")
+        # flush: правка, сохранённая за миг до выхода, дописывается
+        for last in (self._long_drop, self.reading.stop, lambda: istoriya.flush(leaving=True)):
+            try:
+                last()
+            except Exception as exc:   # noqa: BLE001 - одно не мешает другому
+                print(f"Длинный снимок или история при выходе: {exc}")
         try:
             from . import grab
             grab.remove_private_dir()   # 1.36.4 (В6): atexit после os._exit не срабатывает, папка снимков оставалась
@@ -545,6 +569,8 @@ class Clipshot(QObject):
         """Остатки прошлых запусков старше часа: снимки распознавания, недокачанное и недораспакованное обновление."""
         from . import uborka
         upd = getattr(self, "_updater", None)
+        istoriya.tidy_later()
+        self.reading.wake()   # поиск по словам: дочитать непрочитанное в прошлый раз
         try:
             return uborka.run(updater_busy=bool(getattr(upd, "busy", False)))
         except Exception as exc:   # noqa: BLE001 - уборка не должна мешать работе
@@ -647,11 +673,15 @@ class Clipshot(QObject):
             self.config.get("hotkey_region") or "", bold=True)
         add(menu, "fullscreen", tr("app.menu_full"), lambda: self.capture_fullscreen(delay=250),
             self.config.get("hotkey_fullscreen") or "")
+        from . import dlinnyy_ui
+        if dlinnyy_ui.supported():
+            add(menu, "long", tr("dlinnyy.menu"), lambda: self.capture_long(delay=250))   # 1.37
         add(menu, "record", tr("app.menu_record"), self.open_screen_recording)
         add(menu, "phone", tr("phone.menu"), lambda: self.open_phone())   # после 1.32: фото с телефона по QR-коду (phone_ui.py)
         add(menu, "image_open", tr("app.menu_open"), self.open_file)
         menu.addSeparator()
         section(tr("app.menu_sec_tools"))
+        add(menu, "history", tr("istoriya.menu"), lambda: self.open_history())   # 1.37
         add(menu, "folder", tr("app.menu_folder"), self.open_folder)
         add(menu, "settings", tr("app.menu_settings"), lambda: self.open_settings())
         menu.addSeparator()
@@ -691,6 +721,10 @@ class Clipshot(QObject):
         for editor in list(self.editors):
             if hasattr(editor, "retranslate"):
                 editor.retranslate()   # панели строятся заново на новом языке, рисунки и режим остаются
+        history = history_window(self)
+        if history is not None:   # окно истории строится заново на новом языке
+            history.close()
+            self.open_history()
         selector = getattr(self, "selector", None)
         if selector is not None:   # окно выделения открыто: подписи и чип языка тут же на новом языке
             selector._bar_forget()
@@ -769,6 +803,10 @@ class Clipshot(QObject):
             self.capture_fullscreen()
         elif command.startswith("open:"):
             self.open_editor(QImage(command[5:]), None)
+        elif command == "history":
+            self.open_history()
+        elif command == "long":
+            self.capture_long()
         elif command == "demo":
             self.demo_tour()
         elif command in QUIT_COMMANDS:
@@ -803,7 +841,7 @@ class Clipshot(QObject):
     def quit_blocker(self, kept: bool = True) -> str:
         """Почему программу нельзя закрыть сейчас без потери работы ("" = можно).
 
-        phone: открыто окно приёма «Скриншот/фото с телефона» (в том числе спрятанное после фото) или фото раскодируется;
+        phone: открыто окно приёма «С телефона» (в том числе спрятанное после фото) или фото раскодируется;
         selector: открыто окно выделения (или вот-вот откроется: снимок запрошен); text: в редакторе набирается
         текст; unsaved: в редакторе есть пометки, которые не сохранены и не скопированы; dialog: открыто модальное
         окно (настройки и т.п.).
@@ -879,6 +917,13 @@ class Clipshot(QObject):
                 steps.append("selector cancelled")
             except Exception as exc:   # noqa: BLE001
                 steps.append(f"selector cancel failed: {exc}")
+        if getattr(self, "_long", None) is not None:
+            try:
+                self._long.finish()   # снятое уходит в файл и в редактор, а спрятанный редактор возвращается
+                steps.append("long shot finished")
+            except Exception as exc:   # noqa: BLE001
+                self._long_drop()
+                steps.append(f"long shot dropped: {exc}")
         if self.insert_target is not None:
             self.insert_target = None
             steps.append("insert target dropped")
@@ -977,8 +1022,10 @@ class Clipshot(QObject):
             if only_unsaved and not unsaved:
                 continue   # выход из сеанса: сохранённое и скопированное уже есть в файле или в буфере
             info = {"modified": unsaved, "exported": was_exported,
-                    "autosave": str(getattr(editor, "autosave_path", "") or ""), "reason": reason}
+                    "autosave": str(getattr(editor, "autosave_path", "") or ""), "reason": reason,
+                    "autosave_stamp": getattr(editor, "_autosave_stamp", None)}
             info["form"] = self._form_to_dict(getattr(canvas, "form", None))   # 1.36.3: форма снимка тоже возвращается
+            info["deco"] = istoriya.deco_to_dict(getattr(canvas, "deco", None))   # 1.37: рамка, тень и поля тоже
             try:
                 folder = self.recovery_dir()
                 folder.mkdir(parents=True, exist_ok=True)
@@ -1091,7 +1138,9 @@ class Clipshot(QObject):
                 pics = []   # вставленные картинки кодируются в фоне (_crash_write), не в потоке окна
                 info = {"dpr": dpr, "shapes": [shape_to_dict(sh, pics) for sh in canvas.shapes], "modified": True,
                         "exported": False, "autosave": str(getattr(editor, "autosave_path", "") or ""), "reason": "crash",
-                        "form": self._form_to_dict(getattr(canvas, "form", None))}
+                        "autosave_stamp": getattr(editor, "_autosave_stamp", None),
+                        "form": self._form_to_dict(getattr(canvas, "form", None)),
+                        "deco": istoriya.deco_to_dict(getattr(canvas, "deco", None))}
             except Exception as exc:   # noqa: BLE001 - запись для восстановления не должна мешать работе
                 print(f"Запись для восстановления после сбоя не подготовлена: {exc}")
                 continue
@@ -1343,19 +1392,30 @@ class Clipshot(QObject):
         autosave = data.get("autosave")
         if isinstance(autosave, str) and autosave and Path(autosave).exists() and not getattr(editor, "autosave_path", None):
             editor.autosave_path = autosave
-        form = self._form_from_dict(data.get("form"))
+            stamp = data.get("autosave_stamp")
+            if isinstance(stamp, list) and len(stamp) == 2:   # пока программы не было, файл могли переписать другой
+                editor._autosave_stamp = tuple(stamp)
+        self._dress_editor(editor, self._form_from_dict(data.get("form")), istoriya.deco_from_dict(data.get("deco")))
+        return True
+
+    @staticmethod
+    def _dress_editor(editor, form, deco) -> None:
+        """Форма снимка и оформление (тень, рамка, поля) из записи: без шага отмены и без отметки «изменено».
+        1.36.3 (проверка, круг 2, Р1): иначе «Скопировать» отдал бы прямоугольник; 1.37: то же с рамкой, тенью и полями."""
+        canvas = editor.canvas
+        keep = canvas.modified
         if form is not None and not form.is_rect:
-            # 1.36.3 (проверка, круг 2, Р1): окно с формой (круг, овал, скругление, рамка формы) возвращается с ней же,
-            # без шага отмены и без отметки «изменено»; иначе «Скопировать» отдал бы прямоугольник
-            keep = editor.canvas.modified
-            editor.canvas.form = form
-            editor.canvas.form_changed.emit()
-            editor.canvas.update()
+            canvas.form = form
+            canvas.form_changed.emit()
+            canvas.update()
             sync = getattr(editor, "_sync_form", None)
             if sync is not None:
                 sync()
-            editor.canvas.modified = keep
-        return True
+        if deco is not None and deco.active:
+            canvas.deco = deco
+            canvas.deco_changed.emit()
+            canvas.update()
+        canvas.modified = keep
 
     @staticmethod
     def _form_to_dict(form):
@@ -1511,6 +1571,10 @@ class Clipshot(QObject):
         if self.selector is not None or now - self.last_trigger < 0.5:
             return True
         self.last_trigger = now
+        if getattr(self, "_long", None) is not None:   # 1.37: идёт длинный снимок: то же сочетание его заканчивает
+            self._long.finish()
+            self.last_trigger = time.monotonic()   # сборка большого снимка бывает дольше полусекунды: второй сигнал того же нажатия ждал её
+            return True
         return False
 
     CLEAR_WAY_MS = 250   # закрытое перед выделением окно успевает исчезнуть с экрана до снимка: дольше анимации
@@ -1557,6 +1621,8 @@ class Clipshot(QObject):
         """Снимок запрошен, а окно выделения ещё не открыто (щелчок по значку ждёт 250 мс, «Ещё» и снимок поверх
         редактора 300-350 мс). В эти доли секунды окно оценки, предложение обновления и выход для обновления тоже
         ждут: раньше они успевали встать вместо выделения, и щелчок пропадал (Г10 проверки гонок)."""
+        if getattr(self, "_long", None) is not None:
+            return True    # 1.37: длинный снимок тоже работа человека, окна по таймеру ждут его конца
         at = self._capture_at
         return at is not None and 0 <= time.monotonic() - at < self.CAPTURE_PENDING_S
 
@@ -1571,6 +1637,85 @@ class Clipshot(QObject):
             self._guide = guide
             QTimer.singleShot(max(delay, self.clear_way_for_capture()), self._start_region)
 
+    def capture_long(self, delay=0):
+        """1.37: «Длинный снимок с прокруткой» из меню значка и clipsd --long: сначала обвести область."""
+        from . import dlinnyy_ui, grab
+        if self._busy():
+            return
+        if not dlinnyy_ui.supported():
+            self._long_refused(grab.AREA_WAYLAND)
+            return
+        self._capture_requested()
+        QTimer.singleShot(max(delay, self.clear_way_for_capture()), lambda: self._start_region(long=True))
+
+    LONG_DELAY_MS = 250   # окно выделения успевает исчезнуть с экрана до первого кадра
+
+    def start_long_shot(self, rect: QRect, target=None):
+        """1.37: длинный снимок области (dlinnyy_ui.LongShot): человек прокручивает, программа склеивает. target:
+        редактор, поверх которого делается снимок («Новый снимок» в редакторе): он спрятан до конца съёмки."""
+        from . import dlinnyy_ui, themes
+        shot = self._long = dlinnyy_ui.LongShot(rect, themes.is_dark(), self.config.get("hotkey_region") or "", parent=self)
+        shot.done.connect(lambda image, area: self._long_done(image, area, target))
+        shot.stopped.connect(lambda reason: self._long_stopped(reason, target))
+        QTimer.singleShot(self.LONG_DELAY_MS, shot.start)
+
+    def _long_drop(self):
+        """Длинный снимок прерван выходом из программы: рамка и панель убираются, итога нет."""
+        shot, self._long = getattr(self, "_long", None), None
+        if shot is not None:
+            shot.drop()
+
+    def _back_to_editor(self, target):
+        """Редактор, спрятанный на время снимка, снова на экране."""
+        from .selector import force_foreground
+        target.show()
+        target.raise_()
+        target.activateWindow()
+        force_foreground(target)
+
+    def _long_done(self, image: QImage, area: QRect, target=None):
+        self._long = None
+        self._note_activity()
+        from . import feedback, update_prompt
+        feedback.note_capture(self.config)
+        if target is not None and target in self.editors:
+            target.show()   # вставленный в обычный снимок, длинный ужался бы в нечитаемую полоску: у него свой редактор
+        update_prompt.note_shot(self.config)
+        self.config["last_region"] = [area.x(), area.y(), area.width(), area.height()]
+        self.save_config()
+        self.watch_rating_quiet()
+        saved = self.autosave(image)
+        editor = self.open_editor(image, area.topLeft())
+        if editor is not None:
+            editor.long_page = True   # показать по ширине с верха, а не целиком
+            editor.autosave_path = saved
+            editor.only_in_memory = not saved
+
+    def _long_stopped(self, reason: str, target=None):
+        self._long = None
+        self._note_activity()
+        if target is not None and target in self.editors:
+            self._back_to_editor(target)
+        if reason:
+            self._long_refused(reason)
+
+    def _long_refused(self, reason: str):
+        """Почему длинный снимок не получился: простыми словами и с кнопкой, если это можно исправить."""
+        from . import grab
+        if reason in (grab.AREA_OLD_EXT, grab.AREA_NO_EXT):
+            if self._ext_relogin_pending():   # дополнение уже обновлено, осталось выйти из системы и войти
+                from . import gnome_ext
+                if self._show_ext_card(tr("app.ext_updated_title"), tr("app.ext_relogin_text"), "info",
+                                       tr("app.ext_logout")) == "secondary":
+                    gnome_ext.log_out()
+            elif self._show_ext_card(tr("dlinnyy.need_title"), tr("dlinnyy.need_text"), "info",
+                                     secondary=tr("app.ext_old_later"), primary=tr("dlinnyy.need_button")) == "primary":
+                self.update_gnome_extension()
+            return
+        key = {grab.AREA_WAYLAND: "wayland", "small": "small", "memory": "memory"}.get(reason, "error")
+        self._show_ext_card(tr(f"dlinnyy.{key}_title"), tr(f"dlinnyy.{key}_text"),
+                            "error" if key in ("error", "memory") else "info")
+
     def capture_translate(self):
         """«Ещё» на окошке перевода: выделить следующий кусок сразу в режиме перевода.
         Открытые окошки на это время прячутся (не попадут в снимок и не закроют текст), потом вернутся."""
@@ -1581,7 +1726,7 @@ class Clipshot(QObject):
         self._float_hidden = translate_ui.hide_floating()
         QTimer.singleShot(max(300, self.clear_way_for_capture()), lambda: self._start_region(translate=True))
 
-    def _start_region(self, full=False, translate=False):
+    def _start_region(self, full=False, translate=False, long=False):
         guide, self._guide = getattr(self, "_guide", None), None   # 1.36.1: подсказка шагов из «Ознакомления» (id пункта)
         self._capture_at = None   # дальше занятость видна по самому окну выделения
         self._note_activity()
@@ -1593,7 +1738,7 @@ class Clipshot(QObject):
             modal.raise_()
             modal.activateWindow()
             return
-        last = None if full else self._last_region()
+        last = None if full or long else self._last_region()
         if not is_wayland():
             # X11: снимок мгновенный, оверлей сразу с замороженным кадром.
             self.selector = RegionSelector(grab_qt(), virtual_geometry(), self.config["show_zoom"],
@@ -1607,6 +1752,8 @@ class Clipshot(QObject):
             self.selector.start_selection()
             if translate:
                 self.selector.enter_translate()
+            elif long:
+                self.selector.enter_long()
             else:
                 self._selector_tour(self.selector)
             return
@@ -1623,6 +1770,8 @@ class Clipshot(QObject):
         if translate:
             selector.enter_translate()   # «Ещё» на окошке перевода: сразу режим перевода
         grabber = DesktopGrabber(self)
+        selector.on_pending = grabber.want   # область выделена раньше, чем готов весь стол: она вне очереди (1.37)
+        shown = [False]
 
         def ready(pixmap):
             grabber.deleteLater()
@@ -1636,15 +1785,23 @@ class Clipshot(QObject):
                 selector.fail()
 
         grabber.ready.connect(ready)
-        grabber.failed.connect(failed)
-        grabber.start()
         def show_overlay():
-            if self.selector is selector:
+            if self.selector is selector and not shown[0]:
+                shown[0] = grabber.covered = True
                 selector.start_selection()
-                if not translate:
+                if long:
+                    selector.enter_long()
+                elif not translate:
                     self._selector_tour(selector)
 
-        QTimer.singleShot(OVERLAY_DELAY_MS, show_overlay)
+        grabber.failed.connect(failed)
+        grabber.frozen.connect(show_overlay)   # кадр уже взят: ждать OVERLAY_DELAY_MS незачем
+        # кадр не вышел, просится снимок целиком: окну выделения рано на экран, оно попало бы в снимок
+        grabber.whole.connect(lambda: QTimer.singleShot(OVERLAY_DELAY_MS, show_overlay))
+        selector.finished.connect(lambda *_a: grabber.cancel())   # Esc: Shell не сжимает снимок, который не нужен
+        grabber.start()
+        QTimer.singleShot(OVERLAY_DELAY_MS, lambda: None if grabber.freezing else show_overlay())
+        QTimer.singleShot(OVERLAY_LATE_MS, show_overlay)
 
     def _attach_windows(self, selector):
         """«Снимок окна» (1.33): список окон просится сейчас, в момент Alt+W, вместе с кадром стола, и приходит
@@ -1662,7 +1819,8 @@ class Clipshot(QObject):
             if wl.final:
                 state["alive"] = False
                 lister.deleteLater()
-            if wl.ext_state == windows.EXT_OK and self.config.pop("gnome_ext_relogin", None):
+            if wl.ext_state == windows.EXT_OK and not windows.ext_outdated(wl) \
+                    and self.config.pop("gnome_ext_relogin", None):
                 self.save_config()   # новое дополнение заработало после входа: напоминание больше не нужно
             if self.selector is selector:
                 selector.window_grab = windows.WindowGrab if windows.can_grab(wl.source) else None
@@ -1739,6 +1897,15 @@ class Clipshot(QObject):
                                    secondary=tr("app.ext_open_folder")) == "secondary":
                 gnome_ext.open_folder()
 
+    def _show_ext_card(self, title, text, icon, secondary=None, primary=None) -> str:
+        """Карточка с одной или двумя кнопками. Возвращает "primary", "secondary" или "close". 1.37: функция пропала
+        в 1.36.0 вместе с прежним окном «поставлено вручную», и кнопки «Обновить» и «Заменить» дополнение молча не
+        работали; теперь пропажи ловит tests/metody137_test.py."""
+        from .dialogs import MessageCard
+        box = MessageCard(None, title, text, icon, primary=primary, secondary=secondary)
+        box.exec()
+        return box.choice
+
     def _selector_tour(self, selector):
         """1.32: знакомство с окном выделения: при первом показе или по запросу из меню значка."""
         selector.tour_force = bool(getattr(self, "_force_selector_tour", False))
@@ -1782,6 +1949,7 @@ class Clipshot(QObject):
         form = getattr(self.selector, "form", None)
         if form is not None and form.is_rect:
             form = None
+        area = getattr(self.selector, "long_rect", None)
         self.selector = None
         self._note_activity()
         if pixmap is not None and action != "record":
@@ -1793,6 +1961,9 @@ class Clipshot(QObject):
             QTimer.singleShot(250, self.open_screen_recording)   # дать окну выделения исчезнуть
             return
         target, self.insert_target = self.insert_target, None
+        if action == "long":
+            self.start_long_shot(area, target)
+            return
         from . import forma
 
         def shaped():
@@ -1818,12 +1989,13 @@ class Clipshot(QObject):
                 self.autosave(pixmap.toImage())
                 self.pin_image(pixmap.toImage(), rect.topLeft())
                 return
-            saved = self.autosave(shaped())
+            image = shaped()   # одна картинка на файл и буфер: второй раз она не сжимается (hidpi)
+            saved = self.autosave(image)
             if action == "save":
-                self.save_quick(shaped())
+                self.save_quick(image)
                 return
             if action == "copy":
-                self.copy_image(shaped())
+                self.copy_image(image)
                 self.notify(tr("app.copied_saved", path=saved) if saved else tr("app.copied"))
             else:
                 editor = self.open_editor(pixmap.toImage(), rect.topLeft())
@@ -2183,6 +2355,75 @@ class Clipshot(QObject):
         if path:
             self.open_editor(QImage(path), None)
 
+    # --- история снимков (1.37, istoriya.py, istoriya_ui.py) -------------------------------------------
+
+    def open_history(self):
+        """Окно «История снимков»; уже открыто: поднять его же."""
+        from .istoriya_ui import HistoryWindow
+        win = history_window(self)
+        if win is not None:
+            if win.isMinimized():
+                win.showNormal()
+            win.show()
+            win.raise_()
+            win.activateWindow()
+            return win
+        win = self._history = HistoryWindow(self)
+        win.closed.connect(self._history_closed)
+        win.open_centered()
+        return win
+
+    def _history_closed(self):
+        self._history = None
+
+
+    def open_from_history(self, path: str):
+        """Снимок из истории в редакторе: с правимыми пометками, если они сохранены. Уже открыт: поднять его окно.
+        После правок «Скопировать», «Сохранить» и «Закрепить» обновляют тот же файл, как у нового снимка."""
+        same = os.path.normcase(os.path.abspath(path))
+        for editor in list(self.editors):
+            mine = getattr(editor, "autosave_path", None)
+            if mine and os.path.normcase(os.path.abspath(mine)) == same:
+                if editor.isMinimized():
+                    editor.showNormal()
+                editor.show()
+                editor.raise_()
+                editor.activateWindow()
+                return editor
+        opened = istoriya.load(path)
+        if opened is None:
+            return None
+        editor = self.open_editor(opened.image, None)
+        if editor is None:
+            return None
+        if opened.shapes:
+            editor.canvas.shapes = opened.shapes
+            editor.canvas.update()
+        self._dress_editor(editor, opened.form, opened.deco)
+        editor.canvas.modified = False
+        editor.autosave_path = path
+        editor.only_in_memory = False
+        if opened.quality:
+            editor.autosave_quality = opened.quality
+        if opened.photo:
+            editor.phone_photo = True
+        if not opened.editable:   # правок нет, есть только сам файл: он не уменьшается («как на экране») и, если это
+            editor.keep_pixels = True   # JPEG, не теряет качества от каждой новой правки
+            if path.lower().endswith((".jpg", ".jpeg")) and not opened.quality:
+                from .phone_ui import PHOTO_QUALITY
+                editor.autosave_quality = PHOTO_QUALITY
+        return editor
+
+    def forget_shot_file(self, path: str) -> None:
+        """Файл снимка удалён из истории, а снимок ещё открыт в редакторе: файл не появится снова после «Скопировать»,
+        а окно при закрытии спросит, как о несохранённом."""
+        same = os.path.normcase(os.path.abspath(path))
+        for editor in list(self.editors):
+            mine = getattr(editor, "autosave_path", None)
+            if mine and os.path.normcase(os.path.abspath(mine)) == same:
+                editor.autosave_path = None
+                editor.only_in_memory = True
+
     def first_run(self, editor):
         """Первый запуск: выбрать оформление (с живым переключением), затем знакомство."""
         from PyQt6 import sip
@@ -2312,7 +2553,15 @@ class Clipshot(QObject):
                         or values["hotkey_fullscreen"] != self.config.get("hotkey_fullscreen")
                         or values.get("hotkey_both_layouts", True) != self.config.get("hotkey_both_layouts", True))
         language = values.pop("language", None)
+        had_edits, had_text = istoriya.enabled(self.config), istoriya.text_enabled(self.config)
         self.config.update(values)
+        if had_edits and not istoriya.enabled(self.config):
+            istoriya.drop_all_edits()   # «не хранить»: сохранённые правки убираются сразу, снимки остаются
+        if istoriya.text_enabled(self.config):
+            self.reading.wake(retry=True)
+        elif had_text:
+            self.reading.stop()
+            istoriya.drop_text()
         if keys_changed:
             failed = self._apply_hotkeys(GnomeHotkeys)
             if failed:
@@ -2336,6 +2585,9 @@ class Clipshot(QObject):
         themes.apply_app(self.qapp, self.config)   # меню, подсказки, стандартные окна
         for editor in list(self.editors):
             editor.refresh_theme()   # новое оформление сразу в открытых окнах
+        history = history_window(self)
+        if history is not None:
+            history.settings_changed()
         if errors and getattr(self, "_settings", None) is None:   # окна настроек нет: сообщение из значка
             for _keys, text in errors:
                 self.notify(text)
@@ -2425,6 +2677,7 @@ class Clipshot(QObject):
             print(f"Автосохранение: нет папки: {exc}")
             return None
         if hidpi.save_image(image, path, self.config, quality):
+            self.reading.soon()
             return path
         hidpi.discard_reserved(path)
         print(f"Автосохранение не удалось: {path}")
@@ -2627,6 +2880,7 @@ def hand_over(server_name: str, command: str, own_kind: str = "") -> bool:
 
 def main() -> int:
     from . import errorlog, i18n
+    errorlog.print_by_lines()
     errorlog.install()   # 1.36: непредвиденная ошибка пишется в журнал (errors.log), а не закрывает программу молча
     from .language import early_choice
     i18n.set_language(early_choice(CONFIG_PATH))   # до разбора командной строки и до первых окон
@@ -2639,6 +2893,8 @@ def main() -> int:
     group.add_argument("--region", action="store_true", help=tr("app.cli_region"))
     group.add_argument("--full", action="store_true", help=tr("app.cli_full"))
     group.add_argument("--open", metavar="FILE", help=tr("app.cli_open"))
+    group.add_argument("--long", action="store_true", help=tr("app.cli_long"))
+    group.add_argument("--history", action="store_true", help=tr("app.cli_history"))
     group.add_argument("--quit", action="store_true", help=tr("app.cli_quit"))
     group.add_argument("--demo", action="store_true", help=tr("app.cli_demo"))
     group.add_argument("--selfcheck", nargs="?", const="-", metavar="REPORT", help=argparse.SUPPRESS)   # проверка сборки
@@ -2656,7 +2912,7 @@ def main() -> int:
 
     command = ("region" if args.region else "full" if args.full else
                f"open:{os.path.abspath(args.open)}" if args.open else "quit" if args.quit else
-               "demo" if args.demo else "")
+               "demo" if args.demo else "history" if args.history else "long" if args.long else "")
 
     # Под Wayland окна не могут сами выбирать своё положение, а редактор должен встать
     # на место снятой области, поэтому по умолчанию работаем через XWayland.

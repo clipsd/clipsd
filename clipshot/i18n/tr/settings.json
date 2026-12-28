@@ -5,7 +5,7 @@
   "settings.apply": "Uygula",
   "settings.auto_save": "Her ekran görüntüsünü otomatik kaydet (düzenleyicide yapılan değişikliklerden sonra dosya güncellenir)",
   "settings.auto_save_dir": "Otomatik kayıt klasörü:",
-  "settings.autostart": "Sistemle birlikte başlat (tepsi simgesi)",
+  "settings.autostart": "Sistemle birlikte başlat (saatin yanındaki simge)",
   "settings.both_layouts": "İki klavye düzeni için birden: Latin ve Rusça düzendeki aynı tuş (Alt+W ve Alt+Ц)",
   "settings.browse": "Gözat…",
   "settings.browse_auto": "Otomatik kayıt klasörü",
@@ -93,7 +93,7 @@
   "settings.sec_start": "Başlangıç",
   "settings.sec_theme": "Stil ve renkler",
   "settings.sec_translate": "Görüntüden çeviri",
-  "settings.sec_tray": "Sistem tepsisi simgesi",
+  "settings.sec_tray": "Saatin yanındaki simge",
   "settings.sec_updates": "Güncellemeler",
   "settings.show_size": "Seçim boyutu etiketi (G × Y)",
   "settings.show_zoom": "Koordinatları ve piksel rengini gösteren büyüteç",
@@ -122,5 +122,6 @@
   "settings.tray_region": "Alan yakala",
   "settings.update_check": "Güncellemeleri otomatik olarak denetle",
   "settings.update_check_tip": "ClipSD 6 saatte bir clipsd.github.io sayfasına yeni sürüm olup olmadığını sorar ve yüklemeyi önerir.",
-  "settings.version_line": "ClipSD sürümü {version}"
+  "settings.version_line": "ClipSD sürümü {version}",
+  "settings.hotkey_hint_latin": "Kendi kısayolunuzu adım adım oluşturun: Ctrl, Shift, Alt ve Win tuşlarından gerekenleri işaretleyin (birden fazla olabilir, örneğin Ctrl+Alt+W üç tuştur) ve listeden bir tuş seçin: harfler, rakamlar, F1-F24, Home, End, Page Up/Down, semboller. Ya da “Algıla…” düğmesine basıp kombinasyondaki tüm tuşlara aynı anda basın."
 }

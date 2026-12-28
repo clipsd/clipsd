@@ -1,0 +1,12 @@
+- Long screenshot: a whole page, table or chat in one picture. Select an area, click “Long screenshot” (Ctrl+D) and turn the mouse wheel: the program joins the pieces, and the site header appears only once. Finish with “Done” or the same Alt+W, and the picture opens in the editor.
+- Screenshot history: all screenshots by day in one window. Open it with the clock in the editor header, with Ctrl+H or from the tray icon menu. An old screenshot opens with its arrows and text, and you can still move and change them. Hidden data stays hidden. You can search by date and name, and turn on search by words in the images: everything is read on your computer. Under each result you see the words that were found. A screenshot gets larger under the mouse, and a click opens it in the editor.
+- Linux GNOME: the selection window appears without waiting for the picture of the whole desktop. It is most noticeable with several monitors, where the wait used to be over a second. This needs the new ClipSD extension: the program will offer “Update”, then log out and log in again.
+- Linux GNOME: the “Update” and “Replace” buttons of the ClipSD extension work again. Since version 1.36.0 clicking them did nothing.
+- Selection panel: translation is now one button, “Translate”. The second way, “Select and translate”, opens with the arrow on it or with the right mouse button. The small “Pin” and shape buttons now have captions.
+- “From phone”: getting a photo from the phone now has the same name in the menu, in the editor, in the selection window and on the phone page.
+- Tall pictures open in the editor at full width, from the very top. Before, a tall picture was fitted whole and turned into a narrow strip.
+- Settings: colors are shown as samples instead of codes, lists and scrolling are calmer, the main “OK” button is green. Notes about the Russian keyboard layout are shown only to those who have it.
+- Large screenshots are saved and copied faster: the picture is compressed once instead of twice.
+- “Tour of features”: the hint no longer covers the button it asks you to click, and the training panel looks like the real one.
+- After a program update or a crash the screenshot comes back with its frame, shadow and margins.
+- A screenshot file that you changed in another program is no longer overwritten. Your edit from the ClipSD editor is saved next to it as a separate file.

@@ -169,7 +169,8 @@ check(oznakomlenie.new_ids(dict(appmod.DEFAULTS), "1.35.5") == [i for i in new13
 new136_all = [it[1] for it in novoe.ITEMS if it[0] == "1.36.0"]
 new136 = [i for i in new136_all if i in oznakomlenie.BY_ID]
 check(oznakomlenie.new_ids(dict(appmod.DEFAULTS), "1.36.0") == new136 and set(new136) == {"pechat", "pdf", "stikery", "ten_ramka", "zakrepit", "qr_chtenie", "pipetka"} and set(new136_all) == set(new136), "версия 1.36: свои новинки (печать, PDF, стикеры, тень и рамка, закрепить, QR, пипетка)")
-check(oznakomlenie.new_ids(dict(appmod.DEFAULTS), "1.37.0") == new136, "версия без своих новинок: показываются новинки самой свежей из таблицы")
+check(oznakomlenie.new_ids(dict(appmod.DEFAULTS), "1.36.9") == new136, "версия без своих новинок: показываются новинки самой свежей из таблицы")
+check(oznakomlenie.new_ids(dict(appmod.DEFAULTS), "1.37.0") == ["dlinnyy", "istoriya"], "версия 1.37: длинный снимок и история снимков")
 
 # --- 3. обучение: затемнение, показ, «Теперь вы», «Получилось» ---------------------------------------------------------
 from clipshot import ozn_lesson  # noqa: E402
@@ -874,7 +875,7 @@ for lang in i18n.LANGUAGES:
     heights_ok = all(r.height() >= r.title_h + r.text_h + 18 for r in win.rows.values())
     check(heights_ok, f"{lang}: строки списка достаточно высоки для переноса")
     oznakomlenie.PANEL_OVERFLOW.clear()
-    for tgt in ("phone", "window", "manual", "full"):
+    for tgt in ("phone", "window", "manual", "full", "long", "pin"):
         oznakomlenie.panel_pixmap(tgt, False)
     check(not oznakomlenie.PANEL_OVERFLOW, f"{lang}: учебная панель, все подписи целиком {oznakomlenie.PANEL_OVERFLOW[:2]}")
     close_all()
@@ -954,9 +955,8 @@ for lang in i18n.LANGUAGES:
         win.resize(w_, h_)
         settle(80)
         bad = []
-        for kind, ident in kinds.items():
-            win.select(ident)
-            settle(60)
+
+        def look(kind, bad):
             row = [b for b in win.hint.findChildren(QPushButton) if b.isVisible()]
             if not win.next_button.isVisible() or win.next_button not in row:
                 bad.append(f"{kind}: нет «Следующая функция»")
@@ -967,8 +967,38 @@ for lang in i18n.LANGUAGES:
                     bad.append(f"{kind}: «{b.text()}» обрезана ({b.width()} < {b.sizeHint().width()})")
                 if not win.rect().contains(b.mapTo(win, b.rect().bottomRight())):
                     bad.append(f"{kind}: «{b.text()}» вне окна")
+
+        for kind, ident in kinds.items():
+            win.select(ident)
+            for _ in range(25):      # раскладка успокаивается не сразу: на занятой машине одного прохода мало
+                settle(60)
+                now = []
+                look(kind, now)
+                if not now:
+                    break
+            bad += now
         check(not bad, f"{lang} {w_}x{h_}: у каждого вида пункта есть «Следующая функция ›», кнопки целы {bad[:3]}")
         close_all()
+# посреди урока зелёной становится «Попробовать по-настоящему»: она жирная, то есть шире, и ряд, в который всё входило,
+# может стать тесным (1.37: на загруженной машине так и было, 910x728)
+for lang in ("ru", "de", "uk"):
+    i18n.set_language(lang)
+    fresh()
+    win = a.open_oznakomlenie()
+    settle(80)
+    win.select(kinds["widget"])
+    bad = []
+    for w_ in range(850, 1130, 12):
+        win.resize(w_, 728)
+        settle(20)
+        for phase in ("show", "you", "show"):
+            win.lesson.phase = phase
+            win.refresh_primary()
+            settle(20)
+            bad += [f"{w_} {phase}: «{b.text()}» обрезана ({b.width()} < {b.sizeHint().width()})"
+                    for b in win.hint.findChildren(QPushButton) if b.isVisible() and b.width() < b.sizeHint().width() - 1]
+    check(not bad, f"{lang}: зелёная кнопка сменилась, ряд пересчитан, ничего не обрезано {bad[:3]}")
+    close_all()
 i18n.set_language("ru")
 fresh()
 win = a.open_oznakomlenie()

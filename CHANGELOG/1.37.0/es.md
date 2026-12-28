@@ -1,0 +1,12 @@
+- Captura larga: una página, una tabla o un chat entero en una sola imagen. Marque un área, pulse «Captura larga» (Ctrl+D) y gire la rueda del ratón: el programa une las imágenes y la cabecera del sitio aparece una sola vez. Termine con «Listo» o con el mismo Alt+W, la imagen se abre en el editor.
+- Historial de capturas: todas las capturas por días en una ventana. Se abre con el reloj de la cabecera del editor, con Ctrl+H o desde el menú del icono junto al reloj. Una captura antigua se abre con sus flechas y textos, que se pueden seguir moviendo y cambiando. Los datos ocultos siguen ocultos. Se busca por fecha y nombre, y la búsqueda por palabras en la imagen se puede activar: todo se lee en su ordenador. Debajo de cada resultado se ven las palabras encontradas. Bajo el ratón la captura se amplía, y un clic la abre en el editor.
+- Linux GNOME: la ventana de selección aparece sin esperar la imagen de todo el escritorio. Se nota sobre todo con varios monitores, donde antes había que esperar más de un segundo. Hace falta la nueva extensión de ClipSD: el programa ofrecerá «Actualizar», después cierre la sesión y vuelva a entrar.
+- Linux GNOME: los botones «Actualizar» y «Reemplazar» de la extensión de ClipSD vuelven a funcionar. Desde la versión 1.36.0 al pulsarlos no ocurría nada.
+- Panel de selección: la traducción está ahora en un solo botón, «Traducir». La segunda forma, «Elegir y traducir», se abre con la flecha del botón o con el botón derecho del ratón. Los botones pequeños «Fijar» y de forma ya tienen texto.
+- «Del teléfono»: recibir una foto se llama ahora igual en el menú, en el editor, en la ventana de selección y en la página del teléfono.
+- Las imágenes altas se abren en el editor a todo el ancho, desde arriba. Antes una imagen alta se ajustaba entera y se convertía en una tira estrecha.
+- Ajustes: los colores se muestran como muestras en lugar de códigos, las listas y el desplazamiento son más sobrios, el botón principal «Aceptar» es verde. Las notas sobre la distribución de teclado rusa solo las ve quien la tiene.
+- Las capturas grandes se guardan y se copian más rápido: la imagen se comprime una vez en lugar de dos.
+- «Conocer el programa»: la indicación ya no tapa el botón que hay que pulsar, y el panel de práctica se ve como el real.
+- Tras una actualización del programa o un fallo, la captura vuelve con su marco, sombra y márgenes.
+- Un archivo de captura que ha cambiado en otro programa ya no se sobrescribe. Su edición del editor de ClipSD se guarda al lado, en un archivo aparte.

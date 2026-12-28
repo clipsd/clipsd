@@ -27,7 +27,6 @@
   "selector.sub_retake_empty": "или обведите на пустом",
   "selector.sub_save_file": "в файл",
   "selector.sub_translate": "эту рамку",
-  "selector.sub_translate_pick": "обведите другое место",
   "selector.title_full": "Снимок всего экрана",
   "selector.title_monitor": "Снимок монитора {n}",
   "selector.tr_blocked": "Сначала завершите перевод: Esc",
@@ -56,6 +55,8 @@
   "selector.win_do_update": "Обновить",
   "selector.win_do_install": "Установить",
   "selector.win_relogin": "Дополнение обновлено: выйдите из системы и войдите снова, тогда будут видны все окна",
+  "selector.win_fast_update": "Обновите дополнение ClipSD в GNOME: снимок экрана станет быстрее",
+  "selector.win_fast_relogin": "Дополнение обновлено: выйдите из системы и войдите снова, снимок станет быстрее",
   "selector.win_closed": "Окно не удалось снять целиком: в снимок попадёт то, что было видно на экране",
   "selector.win_min_failed": "Это окно свёрнуто",
   "selector.win_min_failed_sub": "Разверните его и сделайте снимок снова",
@@ -68,5 +69,8 @@
   "selector.saved_already": "Уже сохранено: {name}",
   "selector.save_failed": "Не удалось сохранить снимок",
   "selector.form_tip_off": "Форма снимка ({hotkey}): щелчок включает «{name}», стрелка: все формы",
-  "selector.form_tip_on": "Форма снимка: {name} ({hotkey}) · щелчок: прямоугольник, стрелка: все формы"
+  "selector.form_tip_on": "Форма снимка: {name} ({hotkey}) · щелчок: прямоугольник, стрелка: все формы",
+  "selector.btn_translate_tile": "Перевести",
+  "selector.short_form": "Форма",
+  "selector.tip_translate_arrow": "стрелка: другое место"
 }

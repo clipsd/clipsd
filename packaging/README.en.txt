@@ -1,4 +1,4 @@
-ClipSD 1.36.4: screenshots with an editor
+ClipSD 1.37.0: screenshots with an editor
 Copyright (C) 2026 Sergey Dayneko. Licence: GNU GPL v3 or later, official text in the file LICENSE
   (a plain-language Russian summary is in LICENSE.ru.txt). По-русски: README.txt.
   The name ClipSD and the program icon: modified versions by others use another name and not the ClipSD icon;
@@ -9,6 +9,14 @@ What it does
   same place. Alt+W can be replaced with any shortcut: gear in the editor window (or Ctrl+,), section
   "Keyboard shortcuts". The default shortcut works on every keyboard layout (for example Alt+W and Alt+Ц);
   on Linux with GNOME the extension "ClipSD: hotkeys" does this, it starts after you log out and back in.
+  Long screenshot: a whole page, table or chat in one picture. Select an area, click "Long screenshot" (Ctrl+D) and
+  turn the mouse wheel, the program joins the pieces. Finish with "Done" or the same Alt+W. Without the panel:
+  "Long screenshot with scrolling" in the tray icon menu or the command clipsd --long. On Linux with Wayland it works on GNOME
+  (the ClipSD extension version 4 is needed), on X11 and Windows no extension is needed.
+  Screenshot history (Ctrl+H, the clock in the editor header or the tray icon menu, clipsd --history): the screenshots
+  of the automatic saving folder by day, search by date and name and, if you turn it on, by words in the images (read on
+  your computer, matches are highlighted). A click enlarges a screenshot, a double click opens it in the editor with
+  its arrows and text still editable. What was blurred or hidden stays hidden.
   Zoom in the editor: Ctrl+mouse wheel, the "−" and "+" buttons at the bottom, Ctrl+plus, Ctrl+minus, Ctrl+0 (100%),
   "Fit" (Ctrl+9). A screenshot larger than the window (for example two monitors) opens whole at once. Zoom is only
   for viewing: you can draw at any zoom, the final screenshot keeps its full size.
@@ -57,10 +65,11 @@ What it does
   moved and resized by its corners and sides. Under the frame, a panel in two rows.
   Top: "Record video" (Ctrl+R: the system's own screen recording; GNOME: the screenshot window in video mode,
   Windows 11: Snipping Tool, Win+Shift+R), "Full-screen screenshot" (Ctrl+A), "Copy text" (Ctrl+T),
-  "Translate selection" (Ctrl+L), "Translate whole screen" (Ctrl+Shift+L).
-  Bottom: "Save" (Ctrl+S, to a file), "Edit" (Enter or a click inside the frame), "Select again" (Delete: the old
-  frame goes away and you select the area again, or just draw on an empty place), the green "Copy and close"
-  (Ctrl+C, to the clipboard).
+  "Translate" (Ctrl+L; the arrow on the button: "Select and translate", Ctrl+P). Ctrl+Shift+L translates the whole screen.
+  Below: "Save" (Ctrl+S, to a file, the selection stays open), "Long screenshot" (Ctrl+D) and "Another area" (R or
+  Delete: the old frame goes away and you select the area again, or just draw on an empty place). Under them two large
+  buttons: the green "Edit" (Enter or a click inside the frame) and "Copy and close" (Ctrl+Enter or Ctrl+C, to the
+  clipboard).
   "Full-screen screenshot" and a simple click without dragging: the screen dims, a thick frame runs along the
   edge, "Full-screen screenshot" in the middle and the same buttons. The screenshot is taken only on a button,
   you can still select a normal area with the mouse. With two or more monitors a row "All monitors",
