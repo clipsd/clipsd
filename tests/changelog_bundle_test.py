@@ -75,7 +75,7 @@ finally:
     shutil.rmtree(tmp, ignore_errors=True)
 
 # --- заметки выпусков 1.32.0, 1.32.1, 1.32.2 и 1.32.3 ----------------------------------------------------------------
-for version in ("1.32.0", "1.32.1", "1.32.2", "1.32.3", "1.33.0", "1.34.0", "1.37.0"):
+for version in ("1.32.0", "1.32.1", "1.32.2", "1.32.3", "1.33.0", "1.34.0", "1.37.1"):
     folder = ROOT / "CHANGELOG" / version
     missing = [lang for lang in LANGS if not (folder / f"{lang}.md").is_file()]
     check(not missing, f"CHANGELOG/{version}: 12 языков {missing or ''}")
@@ -115,17 +115,17 @@ for lang in LANGS:
             missing.append(name)
     check(not missing, f"CHANGELOG/1.32.3/{lang}: названия кнопок как в программе {missing or ''}")
 
-# 1.37.0: новые и переименованные кнопки названы в заметках так же, как в программе на этом языке
+# 1.37.1: новые и переименованные кнопки названы в заметках так же, как в программе на этом языке
 KEYS_137 = ("dlinnyy.tile_title", "dlinnyy.done", "istoriya.title", "selector.win_do_update", "app.ext_old_replace",
             "selector.btn_translate_tile", "selector.btn_translate_pick", "zakrepit.tile_title", "phone.tile_title",
             "ozn.menu", "settings.ok")
 for lang in LANGS:
-    text = (ROOT / "CHANGELOG" / "1.37.0" / f"{lang}.md").read_text(encoding="utf-8")
+    text = (ROOT / "CHANGELOG" / "1.37.1" / f"{lang}.md").read_text(encoding="utf-8")
     names = {}
     for f in (ROOT / "clipshot" / "i18n" / lang).glob("*.json"):
         names.update(json.loads(f.read_text(encoding="utf-8")))
     missing = [k for k in KEYS_137 if names[k] not in text]
-    check(not missing, f"CHANGELOG/1.37.0/{lang}: названия кнопок как в программе {missing or ''}")
+    check(not missing, f"CHANGELOG/1.37.1/{lang}: названия кнопок как в программе {missing or ''}")
 
 # 1.33.0: названия кнопок в заметках такие же, как в программе на этом языке
 # Пункт меню телефона с 1.37 называется «С телефона»; выпущенные заметки 1.33.0 и 1.34.0 сверяются с названием,

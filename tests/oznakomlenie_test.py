@@ -170,7 +170,7 @@ new136_all = [it[1] for it in novoe.ITEMS if it[0] == "1.36.0"]
 new136 = [i for i in new136_all if i in oznakomlenie.BY_ID]
 check(oznakomlenie.new_ids(dict(appmod.DEFAULTS), "1.36.0") == new136 and set(new136) == {"pechat", "pdf", "stikery", "ten_ramka", "zakrepit", "qr_chtenie", "pipetka"} and set(new136_all) == set(new136), "версия 1.36: свои новинки (печать, PDF, стикеры, тень и рамка, закрепить, QR, пипетка)")
 check(oznakomlenie.new_ids(dict(appmod.DEFAULTS), "1.36.9") == new136, "версия без своих новинок: показываются новинки самой свежей из таблицы")
-check(oznakomlenie.new_ids(dict(appmod.DEFAULTS), "1.37.0") == ["dlinnyy", "istoriya"], "версия 1.37: длинный снимок и история снимков")
+check(oznakomlenie.new_ids(dict(appmod.DEFAULTS), "1.37.1") == ["dlinnyy", "istoriya"], "версия 1.37: длинный снимок и история снимков")
 
 # --- 3. обучение: затемнение, показ, «Теперь вы», «Получилось» ---------------------------------------------------------
 from clipshot import ozn_lesson  # noqa: E402

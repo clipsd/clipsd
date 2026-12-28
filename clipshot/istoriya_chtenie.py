@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional terms under GNU GPL v3 section 7 apply; see TRADEMARKS.md.
 # Copyright (C) 2026 Sergey Dayneko
 """Чтение слов со снимков для поиска в «Истории снимков» (1.37). Одно на программу и от окна не зависит: окно закрыли,
 чтение идёт дальше; сделали новый снимок, его слова читаются сами. Включает его человек («Искать по тексту на снимках»),

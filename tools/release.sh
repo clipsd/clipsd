@@ -15,6 +15,7 @@
 #   2. the version is X.Y.Z, not lower than the current one (clipshot/__init__.py; equal = tag the prepared
 #      version), the tag does not exist;
 #   3. CHANGELOG/<version>/ru.md and en.md exist and are not empty (en is the fallback of the channel);
+#   3b. tools/release_check.py --strict passes, as in the release builds of the tag;
 #   4. all tests pass (tests/*_test.py offscreen; CLIPSD_TEST_CMD replaces them, used by the test of this script).
 # Then: __version__ is written, packaging/stamp_version.py stamps the other files, commit, tag.
 #
@@ -213,7 +214,7 @@ for arg in "$@"; do
     case "$arg" in
         --dry-run) DRY=1 ;;
         --critical) CRITICAL=1 ;;
-        -h|--help) sed -n '5,31p' "$0"; exit 0 ;;
+        -h|--help) sed -n '5,32p' "$0"; exit 0 ;;
         -*) die "unknown option $arg" ;;
         *) [ -z "$VERSION" ] || die "one version only"; VERSION="$arg" ;;
     esac
@@ -255,6 +256,10 @@ if [ "$CRITICAL" = 1 ]; then
     echo "### programs offer it at once and on every start until installed"
     echo "################################################################"
 fi
+
+# 3b. the checks the release builds run on the tag (--strict): found here, before a tag exists. The tag v1.37.0 was
+# pushed, both builds stopped at this check, and a pushed tag is never moved: the number was lost.
+python3 tools/release_check.py --strict || die "tools/release_check.py --strict failed: the release builds would stop on it"
 
 # 4. tests
 echo "release.sh: tests..."

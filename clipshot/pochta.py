@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Additional terms under GNU GPL v3 section 7 apply; see TRADEMARKS.md.
 # Copyright (C) 2026 Sergey Dayneko
 """Итог фонового потока окну (1.37). Окно могут закрыть, пока поток работает: слать сигнал самого окна из потока нельзя,
 к этой минуте его уже может не быть, и программа падает целиком (проба 28.12.2026: «История снимков» закрыта, пока

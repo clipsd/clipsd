@@ -211,6 +211,13 @@ rs = subprocess.run([sys.executable, "tools/release_check.py", "--strict"], cwd=
 check("release_check: исходник без строки о TRADEMARKS.md: предупреждение, с --strict ошибка",
       "::warning::name and icon notice: clipshot/keys.py" in rc.stdout
       and rs.returncode != 0 and "::error::name and icon notice: clipshot/keys.py" in rs.stdout)
+# 1.37.0: the builds of the pushed tag stopped at this check; release.sh finds it before the commit and the tag
+changelog(tm_repo, "1.31.1")
+tm_head = git(tm_repo, "rev-parse", "HEAD")
+r = run(tm_repo, "1.31.1")
+check("release.sh: исходник без строки о TRADEMARKS.md: выпуск отказан до коммита и метки",
+      r.returncode != 0 and "release_check.py --strict failed" in r.stderr and "clipshot/keys.py" in r.stdout
+      and git(tm_repo, "rev-parse", "HEAD") == tm_head and not git(tm_repo, "tag") and version_of(tm_repo) == "1.31.0")
 subprocess.run([sys.executable, "tools/trademark_notice.py"], cwd=tm_repo, capture_output=True, text=True)
 check("trademark_notice.py возвращает строку в заголовок", tm_file.read_text(encoding="utf-8") == tm_text)
 (tm_repo / "TRADEMARKS.md").unlink()

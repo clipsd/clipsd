@@ -72,9 +72,10 @@ ITEMS = (
     ("1.36.0", "zakrepit", "selector:pin", "pin"),
     ("1.36.0", "qr_chtenie", "app:qr_chtenie", "qr"),
     ("1.36.0", "pipetka", "editor:tool:pipette", "pipette"),
-    # 1.37.0: длинный снимок с прокруткой (плитка второго ряда панели выделения) и окно «История снимков» (часы в шапке)
-    ("1.37.0", "dlinnyy", "selector:long", "long"),
-    ("1.37.0", "istoriya", "editor:history_button", "history"),
+    # 1.37.1 (номер 1.37.0 остался без выпуска): длинный снимок с прокруткой (плитка второго ряда панели выделения) и окно
+    # «История снимков» (часы в шапке)
+    ("1.37.1", "dlinnyy", "selector:long", "long"),
+    ("1.37.1", "istoriya", "editor:history_button", "history"),
 )
 
 MAX_WINDOW = 4        # пунктов в окне «Новое в версии»
