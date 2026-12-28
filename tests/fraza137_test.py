@@ -36,7 +36,8 @@ os.environ.pop("CLIPSD_LANG", None)
 SCALE = os.environ.get("QT_SCALE_FACTOR", "")
 with open(os.path.join(tmp, "screen.json"), "w", encoding="utf-8") as f:
     json.dump({"screens": [{"name": "a", "x": 0, "y": 0, "width": 2400, "height": 1600, "logicalDpi": 96, "logicalBaseDpi": 96}]}, f)
-os.environ["QT_QPA_PLATFORM"] = "offscreen:configfile=" + f.name
+os.chdir(os.path.dirname(f.name))
+os.environ["QT_QPA_PLATFORM"] = "offscreen:configfile=" + os.path.basename(f.name)
 
 from PyQt6.QtCore import QPoint, QPointF, QRectF, QSize, Qt  # noqa: E402
 from PyQt6.QtGui import QColor, QCursor, QFont, QFontMetrics, QImage, QPainter  # noqa: E402

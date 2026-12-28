@@ -41,7 +41,8 @@ _screen = os.path.join(tmp, "screen.json")
 with open(_screen, "w", encoding="utf-8") as _f:
     json.dump({"screens": [{"name": "demo", "x": 0, "y": 0, "width": 1280, "height": 800,
                             "logicalDpi": 96, "logicalBaseDpi": 96}]}, _f)
-os.environ["QT_QPA_PLATFORM"] = "offscreen:configfile=" + _screen
+os.chdir(os.path.dirname(_screen))
+os.environ["QT_QPA_PLATFORM"] = "offscreen:configfile=" + os.path.basename(_screen)
 
 from PyQt6.QtCore import QPointF  # noqa: E402
 from PyQt6.QtGui import QColor, QImage  # noqa: E402

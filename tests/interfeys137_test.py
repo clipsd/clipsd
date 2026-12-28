@@ -20,7 +20,8 @@ _cfg = os.path.join(tempfile.mkdtemp(prefix="clipsd-i137-"), "screen.json")
 with open(_cfg, "w", encoding="utf-8") as _f:
     json.dump({"screens": [{"name": "demo", "x": 0, "y": 0, "width": 1600, "height": 1000,
                             "logicalDpi": 96, "logicalBaseDpi": 96}]}, _f)
-os.environ["QT_QPA_PLATFORM"] = "offscreen:configfile=" + _cfg
+os.chdir(os.path.dirname(_cfg))
+os.environ["QT_QPA_PLATFORM"] = "offscreen:configfile=" + os.path.basename(_cfg)
 from PyQt6.QtCore import QPoint, QRect, Qt, QTimer
 from PyQt6.QtGui import QColor, QFontMetrics, QPixmap
 from PyQt6.QtTest import QTest

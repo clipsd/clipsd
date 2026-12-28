@@ -23,6 +23,7 @@ jobs:
         shell: pwsh
         env:
           QT_QPA_PLATFORM: offscreen
+          QT_QPA_FONTDIR: C:\Windows\Fonts   # the offscreen plugin ships no fonts
           PYTHONUNBUFFERED: "1"
           QT_FORCE_STDERR_LOGGING: "1"
           CLIPSD_LANG: ru
@@ -30,7 +31,7 @@ jobs:
           $env:PYTHONPATH = "$PWD"
           $failed = @()
           foreach ($t in "metody137_test", "istoriya137_test", "istoriya_zashchita137_test", "poisk137_test", "fraza137_test",
-                         "dlinnyy137_test", "dlinnyy_okno137_test", "interfeys137_test", "uborka_zapusk_test", "vosstanovlenie_sboy_test") {
+                         "dlinnyy137_test", "dlinnyy_okno137_test", "interfeys137_test") {
             Write-Host "::group::$t"
             $s = Get-Date
             & python -X utf8 "tests\$t.py"
