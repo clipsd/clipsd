@@ -19,25 +19,22 @@ jobs:
           python-version: "3.12"
       - name: Packages of the release
         run: python -m pip install --quiet --disable-pip-version-check --require-hashes --only-binary ":all:" -r packaging/requirements-build-windows.txt
-      - name: Tests of 1.37 on Windows
+      - name: Live desktop
         shell: pwsh
         env:
-          QT_QPA_PLATFORM: offscreen
-          QT_QPA_FONTDIR: C:\Windows\Fonts   # the offscreen plugin ships no fonts
           PYTHONUNBUFFERED: "1"
           QT_FORCE_STDERR_LOGGING: "1"
-          CLIPSD_LANG: ru
         run: |
-          $env:PYTHONPATH = "$PWD\tests\win;$PWD"
-          $failed = @()
-          foreach ($t in "metody137_test", "istoriya137_test", "istoriya_zashchita137_test", "poisk137_test", "fraza137_test",
-                         "dlinnyy137_test", "dlinnyy_okno137_test", "interfeys137_test") {
-            Write-Host "::group::$t"
-            $s = Get-Date
-            & python -X utf8 "tests\$t.py"
-            $code = $LASTEXITCODE
-            Write-Host "::endgroup::"
-            Write-Host ("RESULT {0}: exit {1}, {2:N0} s" -f $t, $code, ((Get-Date) - $s).TotalSeconds)
-            if ($code -ne 0) { $failed += $t }
+          $env:PYTHONPATH = "$PWD"
+          $bad = 0
+          foreach ($k in "1", "1.25", "1.5") {
+            $env:QT_SCALE_FACTOR = $k
+            & python -X utf8 tests\win\zhivaya.py live
+            if ($LASTEXITCODE -ne 0) { $bad = 1; Write-Host "exit $LASTEXITCODE" }
           }
-          if ($failed) { throw "FAILED: $($failed -join ', ')" }
+          if ($bad) { throw "live check failed" }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: live
+          path: live
