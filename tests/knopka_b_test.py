@@ -310,7 +310,9 @@ for lang in i18n.LANGUAGE_NAMES:
         settle(1)
         card = QRect(tour.card.pos(), tour.card.size())
         check(sel.rect().contains(card), f"800x600 {lang} шаг {i + 1}: карточка на экране {card}")
-        check(all(sel.rect().contains(h.adjusted(PAD, PAD, -PAD, -PAD)) for h in tour.holes), f"800x600 {lang} шаг {i + 1}: подсветка на экране")
+        # запас 3, как в kompanovka_test: при широком шрифте крестик стоит у края экрана, вырез вокруг него шире на 2 точки
+        check(all(sel.rect().adjusted(-3, -3, 3, 3).contains(h.adjusted(PAD, PAD, -PAD, -PAD)) for h in tour.holes),
+              f"800x600 {lang} шаг {i + 1}: подсветка на экране")
         check(not any(card.intersects(h) for h in tour.holes), f"800x600 {lang} шаг {i + 1}: карточка не закрывает подсветку")
     if "manual" in tour.keys:
         tour.show_step(tour.keys.index("manual"))
