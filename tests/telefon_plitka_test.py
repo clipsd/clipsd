@@ -85,7 +85,7 @@ def selector(width, height=720, kept=None, ctx=None):
     return sel
 
 
-TOP = ["record", "full", "ocr", "phone", "translate", "translate_pick"]
+TOP = ["record", "full", "ocr", "phone", "translate"]
 LABEL = {"ru": "С телефона", "en": "From phone", "es": "Del teléfono", "de": "Vom Smartphone", "fr": "Du téléphone",
          "it": "Dal telefono", "pt": "Do celular", "pl": "Z telefonu", "tr": "Telefondan", "uk": "З телефону",
          "bg": "От телефона", "zh": "从手机"}
@@ -110,7 +110,7 @@ for lang in i18n.LANGUAGE_NAMES:
         check(all(bar.contains(rects[k]) for k in TOP), f"{where}: плитки внутри панели")
         check(len({rects[k].top() for k in TOP}) == 1, f"{where}: плитки в одном ряду")
         check(all(rects[a].right() < rects[b].left() for a, b in zip(TOP, TOP[1:])), f"{where}: плитки не перекрываются")
-        check(abs(rects["translate_pick"].right() - rects["copy"].right()) <= 1, f"{where}: ряд не шире панели")
+        check(abs(rects["translate"].right() - rects["copy"].right()) <= 1, f"{where}: ряд не шире панели")
         if width == 1280:
             ws = [rects[k].width() for k in TOP]
             check(max(ws) - min(ws) <= 1, f"{where}: на 1280 плитки равные {ws}")
@@ -120,7 +120,7 @@ for lang in i18n.LANGUAGE_NAMES:
             lines = sel._wrap(fl, texts[k], rects[k].width() - 12)
             check(len(lines) <= 2 and all(fl.horizontalAdvance(x) <= rects[k].width() - 4 for x in lines),
                   f"{where}: подпись «{texts[k]}» помещается в плитку {rects[k].width()}")
-        for k in ("translate", "translate_pick", "phone"):
+        for k in ("translate", "phone"):
             check(fs.horizontalAdvance(sel.BAR_SUB[k]) <= rects[k].width() - 6, f"{where}: пояснение «{sel.BAR_SUB[k]}» не обрезано")
         # плитка заметнее остальных: свой мягкий тон, не серый и не зелёный
         sel.repaint()

@@ -75,7 +75,7 @@ finally:
     shutil.rmtree(tmp, ignore_errors=True)
 
 # --- заметки выпусков 1.32.0, 1.32.1, 1.32.2 и 1.32.3 ----------------------------------------------------------------
-for version in ("1.32.0", "1.32.1", "1.32.2", "1.32.3", "1.33.0", "1.34.0"):
+for version in ("1.32.0", "1.32.1", "1.32.2", "1.32.3", "1.33.0", "1.34.0", "1.37.0"):
     folder = ROOT / "CHANGELOG" / version
     missing = [lang for lang in LANGS if not (folder / f"{lang}.md").is_file()]
     check(not missing, f"CHANGELOG/{version}: 12 языков {missing or ''}")
@@ -115,7 +115,30 @@ for lang in LANGS:
             missing.append(name)
     check(not missing, f"CHANGELOG/1.32.3/{lang}: названия кнопок как в программе {missing or ''}")
 
+# 1.37.0: новые и переименованные кнопки названы в заметках так же, как в программе на этом языке
+KEYS_137 = ("dlinnyy.tile_title", "dlinnyy.done", "istoriya.title", "selector.win_do_update", "app.ext_old_replace",
+            "selector.btn_translate_tile", "selector.btn_translate_pick", "zakrepit.tile_title", "phone.tile_title",
+            "ozn.menu", "settings.ok")
+for lang in LANGS:
+    text = (ROOT / "CHANGELOG" / "1.37.0" / f"{lang}.md").read_text(encoding="utf-8")
+    names = {}
+    for f in (ROOT / "clipshot" / "i18n" / lang).glob("*.json"):
+        names.update(json.loads(f.read_text(encoding="utf-8")))
+    missing = [k for k in KEYS_137 if names[k] not in text]
+    check(not missing, f"CHANGELOG/1.37.0/{lang}: названия кнопок как в программе {missing or ''}")
+
 # 1.33.0: названия кнопок в заметках такие же, как в программе на этом языке
+# Пункт меню телефона с 1.37 называется «С телефона»; выпущенные заметки 1.33.0 и 1.34.0 сверяются с названием,
+# которое было в программе тогда.
+MENU_THEN = {"ru": "Скриншот/фото с телефона", "en": "Screenshot/photo from phone", "bg": "Скрийншот/снимка от телефона", "uk": "Скриншот/фото з телефону", "de": "Screenshot/Foto vom Smartphone", "fr": "Capture/photo depuis le téléphone", "es": "Captura/foto desde el teléfono", "it": "Screenshot/foto dal telefono", "pt": "Captura/foto do celular", "pl": "Zrzut/zdjęcie z telefonu", "tr": "Telefondan ekran görüntüsü/fotoğraf", "zh": "从手机截图/拍照"}
+
+
+def then(lang, catalog, key):
+    if key == "phone.menu":
+        return MENU_THEN[lang]
+    return json.loads((ROOT / "clipshot" / "i18n" / lang / f"{catalog}.json").read_text(encoding="utf-8"))[key]
+
+
 BUTTONS_133 = (("editor", "editor.tr_copy"), ("editor", "editor.tr_seg_translation"), ("editor", "editor.tr_seg_original"),
                ("updater", "updater.button.retry"), ("selector", "selector.win_do_update"),
                # selector.win_chip не сверяется: заметки 1.33.0 про чип «Окна», после 1.33.0 он «Открытые окна» (21.11.2026)
@@ -125,7 +148,7 @@ for lang in LANGS:
     text = path.read_text(encoding="utf-8") if path.is_file() else ""
     missing = []
     for catalog, key in BUTTONS_133:
-        name = json.loads((ROOT / "clipshot" / "i18n" / lang / f"{catalog}.json").read_text(encoding="utf-8"))[key]
+        name = then(lang, catalog, key)
         if name not in text:
             missing.append(name)
     check(not missing, f"CHANGELOG/1.33.0/{lang}: названия кнопок как в программе {missing or ''}")
@@ -144,7 +167,7 @@ for lang in LANGS:
     text = path.read_text(encoding="utf-8") if path.is_file() else ""
     missing = []
     for catalog, key in BUTTONS_134:
-        name = json.loads((ROOT / "clipshot" / "i18n" / lang / f"{catalog}.json").read_text(encoding="utf-8"))[key]
+        name = then(lang, catalog, key)
         if name not in text:
             missing.append(name)
     check(not missing, f"CHANGELOG/1.34.0/{lang}: названия кнопок как в программе {missing or ''}")

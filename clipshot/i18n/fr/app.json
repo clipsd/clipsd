@@ -45,7 +45,7 @@
   "app.tray_tip": "ClipSD : capturer une zone ({hotkey})",
   "app.ext_installed_title": "Extension ClipSD installée",
   "app.ext_updated_title": "Extension ClipSD mise à jour",
-  "app.ext_relogin_text": "Pour que ClipSD voie toutes les fenêtres, déconnectez-vous une fois puis reconnectez-vous : c’est ainsi que GNOME charge l’extension. Enregistrez d’abord votre travail dans les programmes ouverts.",
+  "app.ext_relogin_text": "Pour que l’extension fonctionne, déconnectez-vous une fois puis reconnectez-vous : c’est ainsi que GNOME charge l’extension. Enregistrez d’abord votre travail dans les programmes ouverts.",
   "app.ext_logout": "Se déconnecter…",
   "app.ext_old_title": "Ancienne extension ClipSD trouvée",
   "app.ext_old_text": "La liste des fenêtres fonctionne grâce à une extension GNOME. Une ancienne version, installée à la main auparavant, a été trouvée et ClipSD ne peut pas la mettre à jour. Cliquez sur « Remplacer » : l'ancienne version sera désactivée et mise de côté (son dossier est conservé), et la version actuelle prendra sa place.",

@@ -31,7 +31,6 @@
   "selector.sub_retake_empty": "ou desenhe em área vazia",
   "selector.sub_save_file": "em um arquivo",
   "selector.sub_translate": "este quadro",
-  "selector.sub_translate_pick": "contorne outro lugar",
   "selector.title_full": "Captura da tela inteira",
   "selector.title_monitor": "Captura do monitor {n}",
   "selector.tr_blocked": "Primeiro conclua a tradução: Esc",
@@ -60,6 +59,8 @@
   "selector.win_do_update": "Atualizar",
   "selector.win_do_install": "Instalar",
   "selector.win_relogin": "Extensão atualizada: saia da sessão e entre de novo para ver todas as janelas",
+  "selector.win_fast_update": "Atualize a extensão ClipSD para GNOME: as capturas ficarão mais rápidas",
+  "selector.win_fast_relogin": "Extensão atualizada: saia da sessão e entre de novo para capturas mais rápidas",
   "selector.win_closed": "Não foi possível capturar a janela inteira: a captura mostra o que estava visível na tela",
   "selector.win_min_failed": "Esta janela está minimizada",
   "selector.win_min_failed_sub": "Restaure-a e faça a captura de novo",
@@ -72,5 +73,8 @@
   "selector.saved_already": "Já salvo: {name}",
   "selector.save_failed": "Não foi possível salvar a captura",
   "selector.form_tip_off": "Forma da captura ({hotkey}): um clique ativa “{name}”, seta: todas as formas",
-  "selector.form_tip_on": "Forma da captura: {name} ({hotkey}) · clique: retângulo, seta: todas as formas"
+  "selector.form_tip_on": "Forma da captura: {name} ({hotkey}) · clique: retângulo, seta: todas as formas",
+  "selector.btn_translate_tile": "Traduzir",
+  "selector.short_form": "Forma",
+  "selector.tip_translate_arrow": "seta: outro lugar"
 }

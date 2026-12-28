@@ -30,7 +30,6 @@
   "selector.sub_retake_empty": "oder auf freier Fläche ziehen",
   "selector.sub_save_file": "in eine Datei",
   "selector.sub_translate": "dieser Rahmen",
-  "selector.sub_translate_pick": "anderen Bereich umranden",
   "selector.title_full": "Screenshot des ganzen Bildschirms",
   "selector.title_monitor": "Screenshot von Monitor {n}",
   "selector.tr_blocked": "Beenden Sie zuerst die Übersetzung: Esc",
@@ -59,6 +58,8 @@
   "selector.win_do_update": "Aktualisieren",
   "selector.win_do_install": "Installieren",
   "selector.win_relogin": "Erweiterung aktualisiert: ab- und wieder anmelden, dann sind alle Fenster sichtbar",
+  "selector.win_fast_update": "ClipSD-Erweiterung für GNOME aktualisieren: Screenshots werden schneller",
+  "selector.win_fast_relogin": "Erweiterung aktualisiert: ab- und wieder anmelden, dann sind Screenshots schneller",
   "selector.win_closed": "Das Fenster ließ sich nicht ganz aufnehmen: aufgenommen wird, was auf dem Bildschirm sichtbar war",
   "selector.win_min_failed": "Dieses Fenster ist minimiert",
   "selector.win_min_failed_sub": "Fenster wiederherstellen und erneut aufnehmen",
@@ -71,5 +72,8 @@
   "selector.saved_already": "Bereits gespeichert: {name}",
   "selector.save_failed": "Der Screenshot konnte nicht gespeichert werden",
   "selector.form_tip_off": "Form des Screenshots ({hotkey}): Klick schaltet „{name}“ ein, Pfeil: alle Formen",
-  "selector.form_tip_on": "Form des Screenshots: {name} ({hotkey}) · Klick: Rechteck, Pfeil: alle Formen"
+  "selector.form_tip_on": "Form des Screenshots: {name} ({hotkey}) · Klick: Rechteck, Pfeil: alle Formen",
+  "selector.btn_translate_tile": "Übersetzen",
+  "selector.short_form": "Form",
+  "selector.tip_translate_arrow": "Pfeil: andere Stelle"
 }

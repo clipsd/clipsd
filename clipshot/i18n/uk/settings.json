@@ -5,7 +5,7 @@
   "settings.apply": "Застосувати",
   "settings.auto_save": "Зберігати кожен знімок автоматично (після змін у редакторі файл оновлюється)",
   "settings.auto_save_dir": "Папка автозбереження:",
-  "settings.autostart": "Запускати разом із системою (значок у треї)",
+  "settings.autostart": "Запускати разом із системою (значок біля годинника)",
   "settings.both_layouts": "Одразу для обох розкладок: латинська й та сама клавіша в російській (Alt+W і Alt+Ц)",
   "settings.browse": "Вибрати…",
   "settings.browse_auto": "Папка автозбереження",
@@ -93,7 +93,7 @@
   "settings.sec_start": "Запуск",
   "settings.sec_theme": "Стиль і кольори",
   "settings.sec_translate": "Переклад із картинки",
-  "settings.sec_tray": "Значок у треї",
+  "settings.sec_tray": "Значок біля годинника",
   "settings.sec_updates": "Оновлення",
   "settings.show_size": "Підпис розміру виділення (ш × в)",
   "settings.show_zoom": "Лупа з координатами й кольором пікселя",
@@ -122,5 +122,6 @@
   "settings.tray_region": "Знімок області",
   "settings.update_check": "Перевіряти оновлення автоматично",
   "settings.update_check_tip": "Кожні 6 годин ClipSD запитує сторінку clipsd.github.io, чи є нова версія, і пропонує її встановити.",
-  "settings.version_line": "Версія ClipSD {version}"
+  "settings.version_line": "Версія ClipSD {version}",
+  "settings.hotkey_hint_latin": "Своя комбінація по кроках: увімкніть потрібні клавіші-модифікатори Ctrl, Shift, Alt і Win (можна кілька, наприклад Ctrl+Alt+W з трьох клавіш) і виберіть клавішу зі списку: літери, цифри, F1–F24, Home, End, Page Up/Down, знаки. Або натисніть «Записати…» і натисніть одночасно всі клавіші комбінації."
 }

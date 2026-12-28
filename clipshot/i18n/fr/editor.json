@@ -235,5 +235,6 @@
   "editor.zoom_in_tip": "Zoom avant (Ctrl+plus, Ctrl+molette vers le haut)",
   "editor.zoom_out_tip": "Zoom arrière (Ctrl+moins, Ctrl+molette vers le bas)",
   "editor.zoom_reset_tip": "Revenir à un zoom de 100 % (Ctrl+0)",
-  "editor.autosave_failed": "Le fichier de la capture n’a pas été mis à jour : le disque est plein ou le dossier est inaccessible. Enregistrez la capture ailleurs."
+  "editor.autosave_failed": "Le fichier de la capture n’a pas été mis à jour : le disque est plein ou le dossier est inaccessible. Enregistrez la capture ailleurs.",
+  "editor.autosave_apart": "Un autre programme a modifié le fichier de la capture, il est resté tel quel. Votre version est enregistrée à côté : {path}"
 }

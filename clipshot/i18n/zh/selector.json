@@ -29,7 +29,6 @@
   "selector.sub_retake_empty": "或在空白处框选",
   "selector.sub_save_file": "保存为文件",
   "selector.sub_translate": "当前框选",
-  "selector.sub_translate_pick": "圈出其他位置",
   "selector.title_full": "全屏截图",
   "selector.title_monitor": "显示器 {n} 的截图",
   "selector.tr_blocked": "请先结束翻译：Esc",
@@ -58,6 +57,8 @@
   "selector.win_do_update": "更新",
   "selector.win_do_install": "安装",
   "selector.win_relogin": "扩展已更新：注销并重新登录后即可看到全部窗口",
+  "selector.win_fast_update": "更新 GNOME 中的 ClipSD 扩展，截图会更快",
+  "selector.win_fast_relogin": "扩展已更新：注销并重新登录后，截图会更快",
   "selector.win_closed": "无法完整截取窗口：截图中是屏幕上当时可见的内容",
   "selector.win_min_failed": "此窗口已最小化",
   "selector.win_min_failed_sub": "请先还原窗口，再截图",
@@ -70,5 +71,8 @@
   "selector.saved_already": "已经保存：{name}",
   "selector.save_failed": "无法保存截图",
   "selector.form_tip_off": "截图形状（{hotkey}）：单击启用“{name}”，箭头：全部形状",
-  "selector.form_tip_on": "截图形状：{name}（{hotkey}）· 单击：矩形，箭头：全部形状"
+  "selector.form_tip_on": "截图形状：{name}（{hotkey}）· 单击：矩形，箭头：全部形状",
+  "selector.btn_translate_tile": "翻译",
+  "selector.short_form": "形状",
+  "selector.tip_translate_arrow": "箭头：其他位置"
 }

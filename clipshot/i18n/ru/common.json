@@ -2,5 +2,6 @@
   "about.close": "Закрыть",
   "app.name": "ClipSD",
   "common.lang_new_windows": "Язык изменён. Окна, которые открыты сейчас, перейдут на него при следующем открытии.",
-  "common.language": "Язык"
+  "common.language": "Язык",
+  "common.px": "пикс."
 }

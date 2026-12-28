@@ -9,7 +9,7 @@
   "forma.radius": "半径",
   "forma.radius_tip": "圆角半径，以截图像素计，从 0 到较短边的一半。\n也可以拖动截图左上角的控制点",
   "forma.rect": "矩形",
-  "forma.round_custom": "圆角：半径 {r} px",
+  "forma.round_custom": "圆角：半径 {r} 像素",
   "forma.round_l": "圆角：大",
   "forma.round_m": "圆角：中",
   "forma.round_s": "圆角：小",

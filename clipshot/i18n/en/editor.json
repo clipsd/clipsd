@@ -235,5 +235,6 @@
   "editor.zoom_in_tip": "Zoom in (Ctrl+plus, Ctrl+wheel up)",
   "editor.zoom_out_tip": "Zoom out (Ctrl+minus, Ctrl+wheel down)",
   "editor.zoom_reset_tip": "Reset zoom to 100% (Ctrl+0)",
-  "editor.autosave_failed": "The screenshot file was not updated: the disk is full or the folder is not available. Save the screenshot somewhere else."
+  "editor.autosave_failed": "The screenshot file was not updated: the disk is full or the folder is not available. Save the screenshot somewhere else.",
+  "editor.autosave_apart": "Another program has changed the screenshot file, so it was left as it is. Your version is saved next to it: {path}"
 }

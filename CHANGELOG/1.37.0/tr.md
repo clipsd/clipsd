@@ -1,0 +1,12 @@
+- Uzun görüntü: bütün bir sayfa, tablo veya yazışma tek resimde. Bir alan seçin, “Uzun görüntü”ye (Ctrl+D) basın ve fare tekerleğini çevirin: program kareleri birleştirir, site başlığı yalnızca bir kez görünür. “Tamam” ile veya aynı Alt+W ile bitirin, resim düzenleyicide açılır.
+- Ekran görüntüsü geçmişi: tüm görüntüler gün gün tek pencerede. Düzenleyicinin üst çubuğundaki saatle, Ctrl+H ile veya saatin yanındaki simgenin menüsünden açılır. Eski görüntü okları ve metniyle açılır, bunları hâlâ taşıyabilir ve değiştirebilirsiniz. Gizlenen veriler gizli kalır. Tarihe ve ada göre arama yapılır, görüntüdeki kelimelere göre arama da açılabilir: her şey bilgisayarınızda okunur. Her sonucun altında bulunan kelimeler görünür. Farenin altındaki görüntü büyür, bir tıklama onu düzenleyicide açar.
+- Linux GNOME: seçim penceresi tüm masaüstünün görüntüsünü beklemeden açılır. En çok birden fazla monitörde fark edilir, önceden bir saniyeden uzun beklenirdi. Bunun için yeni ClipSD eklentisi gerekir: program “Güncelle” önerir, ardından oturumu kapatıp yeniden açın.
+- Linux GNOME: ClipSD eklentisinin “Güncelle” ve “Değiştir” düğmeleri yeniden çalışıyor. 1.36.0 sürümünden beri basınca hiçbir şey olmuyordu.
+- Seçim paneli: çeviri artık tek düğmede, “Çevir”. İkinci yol olan “Seç ve çevir”, düğmedeki okla veya farenin sağ tuşuyla açılır. Küçük “Sabitle” ve şekil düğmelerine yazı eklendi.
+- “Telefondan”: telefondan fotoğraf alma artık menüde, düzenleyicide, seçim penceresinde ve telefondaki sayfada aynı adı taşıyor.
+- Uzun resimler düzenleyicide tam genişlikte, en üstten açılır. Önceden yüksek bir resim bütünüyle sığdırılır ve ince bir şeride dönüşürdü.
+- Ayarlar: renkler kod yerine örnekle gösterilir, listeler ve kaydırma daha sade, ana düğme “Tamam” yeşil. Rusça klavye düzeniyle ilgili notları yalnızca o düzeni kullananlar görür.
+- Büyük görüntüler daha hızlı kaydedilir ve kopyalanır: resim iki kez değil, bir kez sıkıştırılır.
+- “Tanışma”: ipucu artık basmanızı istediği düğmeyi kapatmaz, alıştırma paneli de gerçeği gibi görünür.
+- Program güncellemesinden veya çökmeden sonra görüntü çerçevesi, gölgesi ve kenar boşluklarıyla geri gelir.
+- Başka bir programda değiştirdiğiniz ekran görüntüsü dosyasının üzerine artık yazılmaz. ClipSD düzenleyicisindeki değişikliğiniz yanına ayrı bir dosya olarak kaydedilir.

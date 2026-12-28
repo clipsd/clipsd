@@ -63,7 +63,7 @@ ITEMS = (
     ("1.35.0", "phone_target", "editor:phone_target", "phone"),
     # 1.36.0: «Печать ▾» внизу редактора (печать, предпросмотр, сохранить в PDF; Ctrl+P) и PDF в окне «Сохранить»
     ("1.36.0", "pechat", "editor:print_button", "print"),
-    ("1.36.0", "pdf", "app:pdf", "print"),
+    ("1.36.0", "pdf", "app:pdf", "pdf"),
     # 1.36.0: «Стикер» (в группе «Надписи»; метка на кнопке группы) и «Тень, рамка и поля» (пункт меню «Форма снимка»)
     ("1.36.0", "stikery", "editor:tool:sticker", "sticker"),
     ("1.36.0", "ten_ramka", "editor:form_button|more_button", "deco"),
@@ -72,6 +72,9 @@ ITEMS = (
     ("1.36.0", "zakrepit", "selector:pin", "pin"),
     ("1.36.0", "qr_chtenie", "app:qr_chtenie", "qr"),
     ("1.36.0", "pipetka", "editor:tool:pipette", "pipette"),
+    # 1.37.0: длинный снимок с прокруткой (плитка второго ряда панели выделения) и окно «История снимков» (часы в шапке)
+    ("1.37.0", "dlinnyy", "selector:long", "long"),
+    ("1.37.0", "istoriya", "editor:history_button", "history"),
 )
 
 MAX_WINDOW = 4        # пунктов в окне «Новое в версии»
@@ -85,8 +88,10 @@ ICON_COLORS = {"window": ("#2a6df4", "#7fb2ff"), "translate": ("#0b766c", "#4fd1
                "phone": ("#b4236e", "#f48fc1"), "region": ("#0b4fb3", "#7fb2ff"), "form_round2": ("#6d3fd0", "#b9a4ff"),
                "info": ("#0b4fb3", "#7fb2ff"), "marker": ("#9a5200", "#f5b45c"), "ocr": ("#6d3fd0", "#b9a4ff"),
                "update": ("#0b766c", "#4fd1c5"), "settings": ("#4b5563", "#aab1ba"), "print": ("#0b4fb3", "#7fb2ff"),
+               "pdf": ("#1660d0", "#7fb2ff"),
                "sticker": ("#8a5a00", "#f5c400"), "deco": ("#4b5563", "#aab1ba"),
-               "pin": ("#1660d0", "#7fb2ff"), "qr": ("#0b4fb3", "#7fb2ff"), "pipette": ("#9a5200", "#f5b45c")}
+               "pin": ("#1660d0", "#7fb2ff"), "qr": ("#0b4fb3", "#7fb2ff"), "pipette": ("#9a5200", "#f5b45c"),
+               "long": ("#0b5cb8", "#7fb2ff"), "history": ("#0b766c", "#4fd1c5")}
 BADGE_BG = "#1660d0"      # белый текст 5,8:1 (цвет ссылки); метка значит «новое», не ошибку и не главное действие
 BADGE_GRAY = (("#666c75", "#ffffff"), ("#474d55", "#e3e6ea"))   # изучено (1.35): фон и текст метки, светлая и тёмная тема, контраст текста не ниже 4,5:1
 BADGE_RING = ("#ffffff", "#232323")   # тонкое кольцо цвета панели: метка отделена от кнопки в обеих темах

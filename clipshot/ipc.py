@@ -202,6 +202,10 @@ def command_from_args(args) -> str:
         return "region"
     if args == ["--full"]:
         return "full"
+    if args == ["--history"]:
+        return "history"
+    if args == ["--long"]:
+        return "long"
     if args == ["--quit"]:
         return "quit"
     if args == ["--quit-for-update"]:   # internal: used by clipsd-switch when python3 is missing

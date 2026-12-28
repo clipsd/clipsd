@@ -5,7 +5,7 @@
   "settings.apply": "Appliquer",
   "settings.auto_save": "Enregistrer automatiquement chaque capture (le fichier est mis à jour après les modifications dans l'éditeur)",
   "settings.auto_save_dir": "Dossier d'enregistrement automatique :",
-  "settings.autostart": "Lancer au démarrage du système (icône dans la zone de notification)",
+  "settings.autostart": "Lancer au démarrage du système (icône près de l’horloge)",
   "settings.both_layouts": "Pour les deux dispositions à la fois : latine et la même touche en disposition russe (Alt+W et Alt+Ц)",
   "settings.browse": "Parcourir…",
   "settings.browse_auto": "Dossier d'enregistrement automatique",
@@ -93,7 +93,7 @@
   "settings.sec_start": "Démarrage",
   "settings.sec_theme": "Style et couleurs",
   "settings.sec_translate": "Traduction de l'image",
-  "settings.sec_tray": "Icône de la zone de notification",
+  "settings.sec_tray": "Icône près de l’horloge",
   "settings.sec_updates": "Mises à jour",
   "settings.show_size": "Indication de la taille de la sélection (L × H)",
   "settings.show_zoom": "Loupe avec coordonnées et couleur du pixel",
@@ -122,5 +122,6 @@
   "settings.tray_region": "Capturer une zone",
   "settings.update_check": "Rechercher automatiquement les mises à jour",
   "settings.update_check_tip": "Toutes les 6 heures, ClipSD demande à clipsd.github.io s’il existe une nouvelle version et propose de l’installer.",
-  "settings.version_line": "Version de ClipSD {version}"
+  "settings.version_line": "Version de ClipSD {version}",
+  "settings.hotkey_hint_latin": "Composez votre raccourci étape par étape : activez les touches nécessaires parmi Ctrl, Shift, Alt et Win (plusieurs possibles, par exemple Ctrl+Alt+W fait trois touches) et choisissez une touche dans la liste : lettres, chiffres, F1–F24, Home, End, Page Up/Down, symboles. Ou appuyez sur « Saisir… » et appuyez simultanément sur toutes les touches de la combinaison."
 }

@@ -5,7 +5,7 @@
   "settings.apply": "Übernehmen",
   "settings.auto_save": "Jeden Screenshot automatisch speichern (die Datei wird nach Änderungen im Editor aktualisiert)",
   "settings.auto_save_dir": "Ordner für automatisches Speichern:",
-  "settings.autostart": "Mit dem System starten (Symbol im Infobereich)",
+  "settings.autostart": "Mit dem System starten (Symbol neben der Uhr)",
   "settings.both_layouts": "Für beide Tastaturbelegungen zugleich: lateinisch und dieselbe Taste in der russischen (Alt+W und Alt+Ц)",
   "settings.browse": "Auswählen…",
   "settings.browse_auto": "Ordner für automatisches Speichern",
@@ -93,7 +93,7 @@
   "settings.sec_start": "Start",
   "settings.sec_theme": "Stil und Farben",
   "settings.sec_translate": "Übersetzung aus Bild",
-  "settings.sec_tray": "Symbol im Infobereich",
+  "settings.sec_tray": "Symbol neben der Uhr",
   "settings.sec_updates": "Updates",
   "settings.show_size": "Größenangabe der Auswahl (B × H)",
   "settings.show_zoom": "Lupe mit Koordinaten und Pixelfarbe",
@@ -122,5 +122,6 @@
   "settings.tray_region": "Bereich aufnehmen",
   "settings.update_check": "Automatisch nach Updates suchen",
   "settings.update_check_tip": "Alle 6 Stunden prüft ClipSD auf clipsd.github.io, ob eine neue Version verfügbar ist, und bietet deren Installation an.",
-  "settings.version_line": "ClipSD-Version {version}"
+  "settings.version_line": "ClipSD-Version {version}",
+  "settings.hotkey_hint_latin": "Eigene Tastenkombination Schritt für Schritt: Schalten Sie die benötigten Tasten Strg, Shift, Alt, Win ein (auch mehrere, Strg+Alt+W besteht zum Beispiel aus drei Tasten) und wählen Sie eine Taste aus der Liste: Buchstaben, Ziffern, F1–F24, Home, End, Page Up/Down, Zeichen. Oder klicken Sie auf „Erfassen…“ und drücken Sie die ganze Tastenkombination."
 }

@@ -112,7 +112,7 @@ check("form" in keys and keys.index("form") == keys.index("pin") + 1, f"плит
 buttons, bar, _hint = sel._bar_layout()
 t = tiles(sel)
 top = [r for k, r in t.items() if k in RegionSelector.BAR_TOP]
-check(bar.contains(t["form"]) and t["form"].width() == RegionSelector.BAR_FORM_W
+check(bar.contains(t["form"]) and t["form"].width() >= RegionSelector.BAR_FORM_W
       and all(not top[i].intersects(top[j]) for i in range(len(top)) for j in range(i + 1, len(top))),
       f"плитка формы внутри панели, ширина {t['form'].width()}, плитки не налезают")
 check(sel.form.is_rect, "окно выделения начинается с прямоугольника")

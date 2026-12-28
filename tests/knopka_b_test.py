@@ -102,7 +102,7 @@ def layout(sel):
     return {k: r for k, _t, _s, r in buttons}, {k: t for k, t, _s, _r in buttons}, bar, hint
 
 
-ALL = ["record", "full", "ocr", "phone", "pin", "form", "translate", "translate_pick", "save", "edit", "manual", "copy"]   # 1.36: «Закрепить», 1.36.3: «Форма снимка»
+ALL = ["record", "full", "ocr", "phone", "pin", "form", "translate", "save", "edit", "manual", "copy"]   # 1.36: «Закрепить», 1.36.3: «Форма снимка»
 BOTTOM = ["save", "edit", "manual", "copy"]
 RETAKE = {"ru": "Другая область", "en": "Another area", "es": "Otra zona", "de": "Anderer Bereich", "fr": "Autre zone",
           "it": "Altra area", "pt": "Outra área", "pl": "Inny obszar", "tr": "Başka alan", "uk": "Інша область",
@@ -173,7 +173,7 @@ for lang in i18n.LANGUAGE_NAMES:
         rects, texts, bar, hint = layout(sel)
         lv = sel.bar_level
         where = f"{lang} {width}"
-        want = [k for k in ALL if k not in ("pin", "form") or width != 800]   # 1.36: на 800 px «Закрепить» (и форма) не ставятся, подписи важнее
+        want = list(ALL)   # 1.37: перевод одной плиткой, «Закрепить» и форма помещаются и на 800 px
         check(sorted(rects) == sorted(want), f"{where}: кнопки {sorted(rects)}")
         check(bar.left() >= 0 and bar.right() <= width - 1, f"{where}: панель в экране {bar}")
         for k, r in rects.items():

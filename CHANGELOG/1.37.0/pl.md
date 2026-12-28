@@ -1,0 +1,12 @@
+- Długi zrzut: cała strona, tabela lub rozmowa na jednym obrazie. Zaznacz obszar, kliknij „Długi zrzut” (Ctrl+D) i kręć kółkiem myszy: program sam sklei kadry, a nagłówek strony pojawi się tylko raz. Zakończ przyciskiem „Gotowe” albo tym samym Alt+W, obraz otworzy się w edytorze.
+- Historia zrzutów: wszystkie zrzuty według dni w jednym oknie. Otwiera się zegarem w nagłówku edytora, klawiszami Ctrl+H albo z menu ikony przy zegarze. Stary zrzut otwiera się z dawnymi strzałkami i tekstem, które nadal można przesuwać i zmieniać. Ukryte dane pozostają ukryte. Można szukać według daty i nazwy, a wyszukiwanie po słowach na zrzutach da się włączyć: wszystko jest czytane na Twoim komputerze. Pod każdym wynikiem widać, jakie słowa pasują. Pod myszą zrzut się powiększa, a kliknięcie otwiera go w edytorze.
+- Linux GNOME: okno zaznaczania pojawia się bez czekania na obraz całego pulpitu. Najbardziej widać to przy kilku monitorach, gdzie wcześniej czekało się ponad sekundę. Potrzebne jest nowe rozszerzenie ClipSD: program zaproponuje „Aktualizuj”, potem wyloguj się i zaloguj ponownie.
+- Linux GNOME: przyciski „Aktualizuj” i „Zastąp” przy rozszerzeniu ClipSD znów działają. Od wersji 1.36.0 ich kliknięcie nic nie robiło.
+- Panel zaznaczania: tłumaczenie jest teraz pod jednym przyciskiem „Przetłumacz”. Drugi sposób, „Zaznacz i przetłumacz”, otwiera się strzałką na nim albo prawym przyciskiem myszy. Małe przyciski „Przypnij” i kształtu mają teraz podpisy.
+- „Z telefonu”: odbieranie zdjęć z telefonu nazywa się teraz tak samo w menu, w edytorze, w oknie zaznaczania i na stronie w telefonie.
+- Wysokie obrazy otwierają się w edytorze na szerokość, od samej góry. Wcześniej wysoki obraz był wpasowany w całości i zamieniał się w wąski pasek.
+- Ustawienia: kolory są pokazane jako próbki zamiast kodów, listy i przewijanie są spokojniejsze, główny przycisk „OK” jest zielony. Uwagi o rosyjskim układzie klawiatury widzą tylko ci, którzy go mają.
+- Duże zrzuty zapisują się i kopiują szybciej: obraz jest kompresowany raz, a nie dwa razy.
+- „Zapoznanie”: podpowiedź nie zasłania już przycisku, który trzeba kliknąć, a panel ćwiczebny wygląda jak prawdziwy.
+- Po aktualizacji programu lub awarii zrzut wraca razem z ramką, cieniem i marginesami.
+- Plik zrzutu zmieniony w innym programie nie jest już nadpisywany. Twoja zmiana z edytora ClipSD zapisuje się obok, w osobnym pliku.

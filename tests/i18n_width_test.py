@@ -69,9 +69,14 @@ class Ctx:
     def notify(self, text):
         pass
 
+    def start_long_shot(self, rect, target=None):   # 1.37: с ним в панели есть плитка «Длинный снимок»
+        pass
 
-TOP5 = ["record", "full", "ocr", "phone", "translate", "translate_pick"]   # 1.34: плитка «С телефона»
-BOTTOM4 = ["save", "edit", "manual", "copy"]
+
+from clipshot import dlinnyy_ui  # noqa: E402
+dlinnyy_ui.supported = lambda: True
+TOP5 = ["record", "full", "ocr", "phone", "translate"]   # 1.34: плитка «С телефона»
+BOTTOM4 = ["save", "long", "edit", "manual", "copy"]
 levels = {}
 
 
@@ -81,6 +86,7 @@ def selector_case(lang):
         pm.fill(QColor("#4a78b0"))
         sel = RegionSelector(pm, QRect(0, 0, width, 720), last_rect=QRect(width // 2 - 150, 90, 300, 200))
         sel.tr_cfg, sel.tr_save = dict(appmod.DEFAULTS), lambda: None
+        sel.lang_ctx = Ctx()
         sel.show_zoom = False
         sel.resize(width, 720)
         sel.show()
@@ -97,7 +103,7 @@ def selector_case(lang):
             fb, fs = QFontMetrics(bl), QFontMetrics(bs)
             proto = sel._choice(lv)   # 1.34 (вариант Б 21.11.2026): крупные «Редактировать» и «Скопировать», мелкие «Сохранить» и «Другая область»
             for k in BOTTOM4:
-                if proto and k in ("save", "manual"):
+                if proto and k in ("save", "long", "manual"):
                     fl = QFontMetrics(sel._bar_fonts(lv)[0])
                     check(fl.horizontalAdvance(texts[k]) <= rects[k].width() - 12 - 16 - 7 - 6, f"{lang} {width}: подпись «{texts[k]}» обрезана")
                     continue
@@ -113,6 +119,27 @@ def selector_case(lang):
                       f"{lang} {width}: слово «{longest}» шире плитки {rects[k].width()}")
         sel.close()
     check(levels[(lang, 1280)] != "narrow", f"{lang}: на экране 1280 панель без подписей")
+
+
+def long_case(lang):
+    """1.37: карточка длинного снимка: кнопки и тексты целиком, ширина не скачет между состояниями."""
+    from PyQt6.QtCore import Qt
+    for dark in (False, True):
+        panel = dlinnyy_ui.Panel(dark, "Alt+W")
+        panel.show()
+        settle()
+        size = panel.size()
+        check(size.width() <= 620 and size.height() <= 220, f"{lang}: карточка длинного снимка великовата ({size.width()}x{size.height()})")
+        for state in ("start", "moved", "lost", "limit"):
+            panel.set_state(state, 28450)
+            settle()
+            need = panel.text.fontMetrics().boundingRect(QRect(0, 0, panel.text.contentsRect().width(), 1000),
+                                                         int(Qt.TextFlag.TextWordWrap), panel.text.text()).height()
+            check(need <= panel.text.contentsRect().height(), f"{lang}: длинный снимок, {state}: текст не помещается ({need} > {panel.text.contentsRect().height()})")
+            for w in (panel.cancel_button, panel.done_button, panel.size_label, panel.title):
+                check(w.width() >= w.fontMetrics().horizontalAdvance(w.text()), f"{lang}: длинный снимок: «{w.text()}» обрезано")
+        check(panel.size() == size, f"{lang}: карточка длинного снимка меняет размер ({size} и {panel.size()})")
+        panel.close()
 
 
 def editor_case(lang):
@@ -217,6 +244,7 @@ def settings_case(lang):
 for lang in i18n.LANGUAGES:
     i18n.set_language(lang)
     selector_case(lang)
+    long_case(lang)
     editor_case(lang)
     settings_case(lang)
     rating_case(lang)

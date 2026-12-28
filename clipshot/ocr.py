@@ -593,9 +593,15 @@ def _run_tesseract(exe, path, langs, psm: str = "3") -> str:
     use = [lang for lang in wanted if lang in have] or ([l for l in ("eng",) if l in have])
     if not use:
         raise OcrError("ocr.err_no_langs", install_help("missing"))
+    args, env, extra = [exe, path, "stdout", "-l", "+".join(use), "--psm", psm, "tsv"], child_env(), _no_window()
+    if getattr(_found, "background", False):   # 1.37: чтение для поиска по истории не мешает работе за компьютером
+        env = dict(env or os.environ, OMP_THREAD_LIMIT="1")
+        if sys.platform == "win32":
+            extra["creationflags"] = extra.get("creationflags", 0) | 0x4000   # BELOW_NORMAL_PRIORITY_CLASS
+        elif shutil.which("nice"):
+            args = ["nice", "-n", "19"] + args
     try:
-        out = _run_child([exe, path, "stdout", "-l", "+".join(use), "--psm", psm, "tsv"], TIMEOUT, env=child_env(),
-                         **_no_window())
+        out = _run_child(args, TIMEOUT, env=env, **extra)
     except subprocess.TimeoutExpired:
         raise OcrError("ocr.err_timeout")
     except OSError as exc:
@@ -702,11 +708,13 @@ def _powershell(script_text: str, env: dict = None, timeout: int = None) -> subp
     from .sysenv import powershell_exe
     try:
         exe = powershell_exe()
-        child = dict(os.environ)
+        child, extra = dict(os.environ), _no_window()
         child.update(env or {})
+        if getattr(_found, "background", False) and sys.platform == "win32":   # 1.37: поиск по истории не мешает работе
+            extra["creationflags"] = extra.get("creationflags", 0) | 0x4000    # BELOW_NORMAL_PRIORITY_CLASS
         return _run_child([exe, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
                            "-EncodedCommand", encoded_command(script_text)],
-                          timeout or TIMEOUT, stdin=subprocess.DEVNULL, env=child, **_no_window())
+                          timeout or TIMEOUT, stdin=subprocess.DEVNULL, env=child, **extra)
     except subprocess.TimeoutExpired:
         raise OcrError("ocr.err_timeout")
     except OSError as exc:
@@ -1007,6 +1015,16 @@ def _parse_windows(out: str, scale_x: float, scale_y: float):
 def recognize(image: QImage, langs: str = DEFAULT_LANGS, quality: str = "accurate") -> str:
     """Текст с картинки целиком. Бросает OcrError с понятной причиной."""
     return tidy(words_text(recognize_words(image, langs, quality)))
+
+
+def recognize_background(image: QImage, langs: str = DEFAULT_LANGS) -> list:
+    """1.37, поиск по тексту в истории снимков: список Word. Одно ядро, низкий приоритет, без записи в журнал
+    распознавания (сотни снимков подряд вытеснили бы оттуда нужное). Бросает OcrError."""
+    _found.background = True
+    try:
+        return _recognize_words(image, langs, "fast" if image.width() * image.height() > 4_000_000 else "accurate")
+    finally:
+        _found.background = False
 
 
 def log_path():

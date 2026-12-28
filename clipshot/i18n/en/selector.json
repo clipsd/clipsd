@@ -30,7 +30,6 @@
   "selector.sub_retake_empty": "or drag on an empty area",
   "selector.sub_save_file": "to a file",
   "selector.sub_translate": "this frame",
-  "selector.sub_translate_pick": "circle another area",
   "selector.title_full": "Full-screen screenshot",
   "selector.title_monitor": "Screenshot of monitor {n}",
   "selector.tr_blocked": "Finish the translation first: Esc",
@@ -59,6 +58,8 @@
   "selector.win_do_update": "Update",
   "selector.win_do_install": "Install",
   "selector.win_relogin": "The extension is updated: log out and back in to see all windows",
+  "selector.win_fast_update": "Update the ClipSD extension for GNOME to make screenshots faster",
+  "selector.win_fast_relogin": "The extension is updated: log out and back in for faster screenshots",
   "selector.win_closed": "Could not capture the whole window: the screenshot shows what was visible on the screen",
   "selector.win_min_failed": "This window is minimized",
   "selector.win_min_failed_sub": "Restore it and take the screenshot again",
@@ -71,5 +72,8 @@
   "selector.saved_already": "Already saved: {name}",
   "selector.save_failed": "Could not save the screenshot",
   "selector.form_tip_off": "Screenshot shape ({hotkey}): a click turns on “{name}”, arrow: all shapes",
-  "selector.form_tip_on": "Screenshot shape: {name} ({hotkey}) · click: rectangle, arrow: all shapes"
+  "selector.form_tip_on": "Screenshot shape: {name} ({hotkey}) · click: rectangle, arrow: all shapes",
+  "selector.btn_translate_tile": "Translate",
+  "selector.short_form": "Shape",
+  "selector.tip_translate_arrow": "arrow: another place"
 }

@@ -382,7 +382,7 @@ check(len(done) == 1 and done[0][2] == "pin" and done[0][0] is not None and done
       "F3 в окне выделения: действие pin, снимок области передан")
 check(done and done[0][1].topLeft() == QPoint(300, 200), f"область на своём месте: {done[0][1] if done else None}")
 
-# узкий экран (800 px): плитки «Закрепить» нет (подписи остальных важнее), F3 работает
+# узкий экран (800 px): с 1.37 перевод одной плиткой, «Закрепить» помещается, панель той же крупности; F3 работает
 desk8 = QPixmap(800, 600)
 desk8.fill(QColor("#4a78b0"))
 sel8 = RegionSelector(desk8, QRect(0, 0, 800, 600), last_rect=QRect(250, 60, 300, 220))
@@ -390,7 +390,7 @@ sel8.resize(800, 600)
 sel8.show()
 settle(60)
 keys8 = [k for k, *_x in sel8._bar_layout()[0]]
-check("pin" not in keys8 and sel8.bar_level["name"] == "wide", f"экран 800 px: плитки «Закрепить» нет, панель крупная: {sel8.bar_level['name']}")
+check("pin" in keys8 and sel8.bar_level["name"] == "wide", f"экран 800 px: плитка «Закрепить» есть, панель крупная: {sel8.bar_level['name']}")
 done8 = []
 sel8.finished.connect(lambda pm, r: done8.append(sel8.action))
 QTest.keyClick(sel8, Qt.Key.Key_F3)

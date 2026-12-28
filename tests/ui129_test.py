@@ -82,9 +82,9 @@ def selector(width, kept=None, full=False, cfg=None):
     return sel
 
 
-EXPECT_ORDER = ["record", "full", "ocr", "phone", "pin", "form", "translate", "translate_pick", "save", "edit", "manual", "copy"]   # 1.34: «С телефона», 1.36: «Закрепить», 1.36.3: «Форма снимка»
+EXPECT_ORDER = ["record", "full", "ocr", "phone", "pin", "form", "translate", "save", "edit", "manual", "copy"]   # 1.34: «С телефона», 1.36: «Закрепить», 1.36.3: «Форма снимка»
 EXPECT_TEXT = {"record": "Запись видео", "full": "Снимок всего экрана", "save": "Сохранить", "ocr": "Копировать текст",
-               "translate": "Перевести выделенное", "translate_pick": "Выделить и перевести", "phone": "С телефона", "edit": "Редактировать",
+               "translate": "Перевести", "phone": "С телефона", "edit": "Редактировать",
                "manual": "Другая область", "copy": "Скопировать и закрыть", "pin": "Закрепить", "form": "Форма снимка"}
 # 1.34 (вариант Б, 21.11.2026): на экранах с подписями нижних рядов два: равные «Сохранить» и «Другая область» на всю
 # ширину, под ними крупные: широкая зелёная «Редактировать» и поуже «Скопировать и закрыть»; на 800 размер «wide»
@@ -94,7 +94,7 @@ for width, level in ((1280, "wide"), (800, "wide"), (480, "narrow")):
     buttons, bar, hint = sel._bar_layout()
     rects = {k: r for k, _t, _s, r in buttons}
     texts = {k: t for k, t, _s, _r in buttons}
-    want = [k for k in EXPECT_ORDER if k not in ("pin", "form") or width != 800]   # 1.36: на 800 px плиток «Закрепить» и (1.36.3) «Форма снимка» нет
+    want = list(EXPECT_ORDER)   # 1.37: перевод одной плиткой, «Закрепить» и «Форма снимка» помещаются и на 800 px
     n_top = len(want) - 4
     check([k for k, *_x in buttons] == want, f"{width}: порядок кнопок {[k for k, *_x in buttons]}")
     check(texts == {k: v for k, v in EXPECT_TEXT.items() if k in want}, f"{width}: подписи кнопок")
@@ -176,8 +176,8 @@ sel.close()
 
 # вторые строки, цвета и клавиши
 sel = selector(1280, QRect(500, 90, 300, 200))
-check(sel.BAR_SUB == {"save": "в файл", "edit": "или щелчок в рамке", "manual": "или обведите на пустом",
-                      "copy": "в буфер обмена", "translate": "эту рамку", "translate_pick": "обведите другое место",
+check(sel.BAR_SUB == {"save": "в файл", "long": "с прокруткой", "edit": "или щелчок в рамке", "manual": "или обведите на пустом",
+                      "copy": "в буфер обмена", "translate": "эту рамку",
                       "phone": "камера или картинка", "pin": "поверх окон"}, "вторые мелкие строки")
 # что реально нарисовано: перехватываем drawText панели
 from clipshot import selector as selmod
@@ -240,7 +240,7 @@ def has_color(r, hexcolor, tol=45):
 
 
 for key, col in (("record", "#d92d20"), ("full", "#2a6df4"), ("save", "#5a6270"), ("ocr", "#7c3aed"),
-                 ("translate", "#0d9488"), ("translate_pick", "#0d9488")):
+                 ("translate", "#0d9488")):
     check(has_color(rects[key], col), f"плитка «{EXPECT_TEXT[key]}»: цветной значок {col}")
 # клавиша R и Delete снимают рамку
 QTest.keyClick(sel, Qt.Key.Key_R)
@@ -275,7 +275,7 @@ sel.close()
 # режим «весь экран» и выбор монитора
 sel = selector(1280, full=True)
 keys = [k for k, *_x in sel._bar_layout()[0]]
-check(sel.full_mode and "full" not in keys and keys[-4:] == ["save", "edit", "manual", "copy"] and len(keys) == 11, f"«весь экран»: кнопки {keys}")   # 1.36.3: и «Форма снимка»
+check(sel.full_mode and "full" not in keys and keys[-4:] == ["save", "edit", "manual", "copy"] and len(keys) == 10, f"«весь экран»: кнопки {keys}")   # 1.36.3: и «Форма снимка»
 check(sel._full_title() == "Снимок всего экрана", "«весь экран»: заголовок «Снимок всего экрана»")
 sel.select_monitor(None)
 check(sel.kept == sel.rect(), "«весь экран»: выбор «все мониторы» работает")
@@ -283,7 +283,7 @@ sel.close()
 # выключенные перевод и распознавание
 sel = selector(1280, QRect(500, 90, 300, 200), cfg={"translate_enabled": False})
 keys = [k for k, *_x in sel._bar_layout()[0]]
-check("translate" not in keys and "translate_pick" not in keys and len(keys) == 10, f"перевод выключен: на панели {keys}")   # 1.36.3: и форма
+check("translate" not in keys and len(keys) == 10, f"перевод выключен: на панели {keys}")   # 1.36.3: и форма
 bar = sel._bar_layout()
 br = {k: r for k, _t, _s, r in bar[0]}
 check(abs(br["record"].left() - br["edit"].left()) <= 1 and abs(br["form"].right() - br["copy"].right()) <= 1,   # 1.36.3: последняя плитка «Форма снимка»

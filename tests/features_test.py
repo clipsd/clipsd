@@ -601,8 +601,11 @@ for make, name in ((lambda: selector(last), "под областью"), (full_se
           f"{name}: крестик есть и не закрывает кнопки")
     QTest.mouseClick(w, Qt.MouseButton.LeftButton, pos=close.center())
     check("rect" in res and res["rect"].isNull(), f"{name}: крестик закрывает без снимка")
-for make, name in ((lambda: selector(last), "под областью"), (lambda: selector(None), "обычное выделение"),
-                   (full_selector, "весь экран")):
+w, res = full_selector()   # 1.37: в режиме «весь экран» крестик один, на панели
+check(w._corner_rects() == [] and not w.bar_close_rect.isEmpty(), "весь экран: крестика в углу экрана нет, один на панели")
+QTest.mouseClick(w, Qt.MouseButton.LeftButton, pos=QPoint(w.width() - 42, 42))
+check("rect" not in res, "весь экран: щелчок в бывшем крестике не закрывает без снимка")
+for make, name in ((lambda: selector(last), "под областью"), (lambda: selector(None), "обычное выделение")):
     w, res = make()
     corner = w._corner_rects()[0]
     if name == "под областью":
@@ -629,7 +632,8 @@ check(res.get("rect") is not None and not res["rect"].isNull() and w.action == "
 import tempfile
 from types import SimpleNamespace
 tmp_dir = tempfile.mkdtemp(prefix="clipsd-autosave-")
-fake_app = SimpleNamespace(config=dict(appmod.DEFAULTS, save_dir="~", auto_save_dir=tmp_dir, auto_save=True))
+fake_app = SimpleNamespace(config=dict(appmod.DEFAULTS, save_dir="~", auto_save_dir=tmp_dir, auto_save=True),
+                           reading=SimpleNamespace(soon=lambda: None))
 fake_app.snapshot_path = lambda: appmod.Clipshot.snapshot_path(fake_app)
 pic = QImage(40, 30, QImage.Format.Format_RGB32)
 pic.fill(QColor("#123456"))

@@ -5,7 +5,7 @@
   "settings.apply": "Применить",
   "settings.auto_save": "Сохранять каждый снимок автоматически (после правок в редакторе файл обновляется)",
   "settings.auto_save_dir": "Папка автосохранения:",
-  "settings.autostart": "Запускать вместе с системой (значок в трее)",
+  "settings.autostart": "Запускать вместе с системой (значок у часов)",
   "settings.both_layouts": "Сразу для обеих раскладок: латинская и та же клавиша в русской (Alt+W и Alt+Ц)",
   "settings.browse": "Выбрать…",
   "settings.browse_auto": "Папка автосохранения",
@@ -93,7 +93,7 @@
   "settings.sec_start": "Запуск",
   "settings.sec_theme": "Стиль и цвета",
   "settings.sec_translate": "Перевод с картинки",
-  "settings.sec_tray": "Значок в трее",
+  "settings.sec_tray": "Значок у часов",
   "settings.sec_updates": "Обновления",
   "settings.show_size": "Подпись размера выделения (ш × в)",
   "settings.show_zoom": "Лупа с координатами и цветом пикселя",
@@ -122,5 +122,6 @@
   "settings.tray_region": "Снимок области",
   "settings.update_check": "Проверять обновления автоматически",
   "settings.update_check_tip": "Каждые 6 часов ClipSD проверяет на странице clipsd.github.io, есть ли новая версия, и предлагает её установить.",
-  "settings.version_line": "Версия ClipSD {version}"
+  "settings.version_line": "Версия ClipSD {version}",
+  "settings.hotkey_hint_latin": "Своё сочетание по шагам: включите нужные Ctrl, Shift, Alt, Win (можно несколько, например Ctrl+Alt+W из трёх клавиш) и выберите клавишу из списка: буквы, цифры, F1–F24, Home, End, Page Up/Down, знаки. Или нажмите «Записать…» и нажмите сочетание целиком."
 }

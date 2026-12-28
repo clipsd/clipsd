@@ -5,7 +5,7 @@
   "settings.apply": "Applica",
   "settings.auto_save": "Salva automaticamente ogni screenshot (il file viene aggiornato dopo le modifiche nell'editor)",
   "settings.auto_save_dir": "Cartella del salvataggio automatico:",
-  "settings.autostart": "Avvia con il sistema (icona nell'area di notifica)",
+  "settings.autostart": "Avvia con il sistema (icona vicino all’orologio)",
   "settings.both_layouts": "Per entrambi i layout insieme: latino e lo stesso tasto nel layout russo (Alt+W e Alt+Ц)",
   "settings.browse": "Sfoglia…",
   "settings.browse_auto": "Cartella del salvataggio automatico",
@@ -93,7 +93,7 @@
   "settings.sec_start": "Avvio",
   "settings.sec_theme": "Stile e colori",
   "settings.sec_translate": "Traduzione dall'immagine",
-  "settings.sec_tray": "Icona nell'area di notifica",
+  "settings.sec_tray": "Icona vicino all’orologio",
   "settings.sec_updates": "Aggiornamenti",
   "settings.show_size": "Etichetta con la dimensione della selezione (L × A)",
   "settings.show_zoom": "Lente con coordinate e colore del pixel",
@@ -122,5 +122,6 @@
   "settings.tray_region": "Cattura un'area",
   "settings.update_check": "Controlla automaticamente gli aggiornamenti",
   "settings.update_check_tip": "Ogni 6 ore ClipSD chiede a clipsd.github.io se c'è una nuova versione e propone di installarla.",
-  "settings.version_line": "Versione di ClipSD {version}"
+  "settings.version_line": "Versione di ClipSD {version}",
+  "settings.hotkey_hint_latin": "Componi la tua scorciatoia passo per passo: attiva i tasti che ti servono tra Ctrl, Shift, Alt e Win (anche più di uno, ad esempio Ctrl+Alt+W sono tre tasti) e scegli un tasto dall'elenco: lettere, cifre, F1-F24, Home, End, Page Up/Down, simboli. Oppure fai clic su «Registra…» e premi contemporaneamente tutti i tasti della combinazione."
 }

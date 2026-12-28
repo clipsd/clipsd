@@ -30,7 +30,6 @@
   "selector.sub_retake_empty": "или очертайте на празно",
   "selector.sub_save_file": "във файл",
   "selector.sub_translate": "тази рамка",
-  "selector.sub_translate_pick": "очертайте друго място",
   "selector.title_full": "Снимка на целия екран",
   "selector.title_monitor": "Снимка на монитор {n}",
   "selector.tr_blocked": "Първо завършете превода: Esc",
@@ -59,6 +58,8 @@
   "selector.win_do_update": "Обнови",
   "selector.win_do_install": "Инсталирай",
   "selector.win_relogin": "Разширението е обновено: излезте от системата и влезте отново, за да виждате всички прозорци",
+  "selector.win_fast_update": "Обновете разширението ClipSD за GNOME: снимките ще стават по-бързо",
+  "selector.win_fast_relogin": "Разширението е обновено: излезте от системата и влезте отново за по-бързи снимки",
   "selector.win_closed": "Прозорецът не можа да се заснеме целият: в снимката ще влезе това, което се виждаше на екрана",
   "selector.win_min_failed": "Този прозорец е минимизиран",
   "selector.win_min_failed_sub": "Разгънете го и направете снимката отново",
@@ -71,5 +72,8 @@
   "selector.saved_already": "Вече е запазено: {name}",
   "selector.save_failed": "Снимката не можа да се запази",
   "selector.form_tip_off": "Форма на снимката ({hotkey}): щракване включва „{name}“, стрелка: всички форми",
-  "selector.form_tip_on": "Форма на снимката: {name} ({hotkey}) · щракване: правоъгълник, стрелка: всички форми"
+  "selector.form_tip_on": "Форма на снимката: {name} ({hotkey}) · щракване: правоъгълник, стрелка: всички форми",
+  "selector.btn_translate_tile": "Преведи",
+  "selector.short_form": "Форма",
+  "selector.tip_translate_arrow": "стрелка: друго място"
 }

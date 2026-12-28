@@ -863,5 +863,6 @@ begin
     DelTree(Home + '\.config\clipshot', True, True, True);
     DelTree(Home + '\.config\clipsd', True, True, True);
     DelTree(ExpandConstant('{userappdata}\ClipSD'), True, True, True);
+    DelTree(Data + '\history', True, True, True);   { 1.37: saved edits of the snapshots (istoriya.py) }
   end;
 end;

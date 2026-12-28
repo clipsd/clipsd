@@ -123,7 +123,8 @@ for theme in ("standard", "pro"):
     qss = _settings.settings_style(T.tokens({"ui_theme": theme}))
     primary = re.search(r"QPushButton#primary \{\{? ?background: ([^;]+);", qss)
     checked = re.search(r"HotkeyEditor QPushButton:checked \{\{? ?background: ([^;]+);", qss)
-    check(primary is not None and primary.group(1) == "#1660d0" and checked is not None and checked.group(1) == "#1660d0",
-          f"настройки ({theme}): «Сохранить» и выбранный модификатор #1660d0")
+    check(primary is not None and primary.group(1) == T.GREEN and ratio(W, T.GREEN) >= 4.5
+          and checked is not None and checked.group(1) == "#1660d0",
+          f"настройки ({theme}): главная «ОК» зелёная {T.GREEN}, выбранный модификатор #1660d0")
 print(f"ИТОГ: проверок {checks[0]}, провалено: {len(failures)}")
 sys.exit(1 if failures else 0)

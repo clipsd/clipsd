@@ -5,7 +5,7 @@
   "settings.apply": "Apply",
   "settings.auto_save": "Save every screenshot automatically (the file is updated after edits in the editor)",
   "settings.auto_save_dir": "Autosave folder:",
-  "settings.autostart": "Start with the system (tray icon)",
+  "settings.autostart": "Start with the system (icon near the clock)",
   "settings.both_layouts": "Applies to both layouts at once: Latin and the same key on the Russian layout (Alt+W and Alt+Ц)",
   "settings.browse": "Browse…",
   "settings.browse_auto": "Autosave folder",
@@ -93,7 +93,7 @@
   "settings.sec_start": "Startup",
   "settings.sec_theme": "Style and colors",
   "settings.sec_translate": "Translation from image",
-  "settings.sec_tray": "Tray icon",
+  "settings.sec_tray": "Icon near the clock",
   "settings.sec_updates": "Updates",
   "settings.show_size": "Selection size label (w × h)",
   "settings.show_zoom": "Magnifier with coordinates and pixel color",
@@ -117,10 +117,11 @@
   "settings.tr_engine": "Service:",
   "settings.tr_note": "If the selected service has run out of its limit or Google is not connected, the translation automatically goes through the other one. The text to translate is sent over the internet to the selected service.",
   "settings.tr_to": "Translate to:",
-  "settings.tray_click": "When you click the tray icon:",
+  "settings.tray_click": "When you click the icon near the clock:",
   "settings.tray_menu": "Open the menu",
   "settings.tray_region": "Capture an area",
   "settings.update_check": "Check for updates automatically",
   "settings.update_check_tip": "Every 6 hours, ClipSD checks clipsd.github.io for a new version and offers to install it.",
-  "settings.version_line": "ClipSD version {version}"
+  "settings.version_line": "ClipSD version {version}",
+  "settings.hotkey_hint_latin": "Build your own shortcut step by step: select the Ctrl, Shift, Alt, and/or Win modifier keys you need (you can choose several; for example, Ctrl+Alt+W uses three keys) and pick a key from the list: letters, digits, F1-F24, Home, End, Page Up/Down, symbols. Or press “Record…” and press all keys in the combination together."
 }

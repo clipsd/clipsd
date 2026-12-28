@@ -33,7 +33,7 @@ def steps(sel):
         ("copy", rects("copy"), 2),
         ("manual", rects("manual"), 4),
         ("top", rects("record", "full", "ocr", "phone"), 5),
-        ("translate", rects("translate", "translate_pick"), 6),
+        ("translate", rects("translate"), 6),
         ("lang", lang, 7),
         ("close", close, 8),
     ]

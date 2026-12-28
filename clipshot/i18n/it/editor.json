@@ -235,5 +235,6 @@
   "editor.zoom_in_tip": "Aumenta lo zoom (Ctrl+più, Ctrl+rotellina in su)",
   "editor.zoom_out_tip": "Riduci lo zoom (Ctrl+meno, Ctrl+rotellina in giù)",
   "editor.zoom_reset_tip": "Torna allo zoom del 100% (Ctrl+0)",
-  "editor.autosave_failed": "Il file dello screenshot non è stato aggiornato: il disco è pieno o la cartella non è disponibile. Salva lo screenshot altrove."
+  "editor.autosave_failed": "Il file dello screenshot non è stato aggiornato: il disco è pieno o la cartella non è disponibile. Salva lo screenshot altrove.",
+  "editor.autosave_apart": "Un altro programma ha modificato il file dello screenshot, che è rimasto com’è. La tua versione è salvata accanto: {path}"
 }

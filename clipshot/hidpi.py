@@ -17,9 +17,10 @@ import base64
 import os
 import struct
 import sys
+import time
 import zlib
 
-from PyQt6.QtCore import QBuffer, QByteArray, QIODevice, QMimeData, QSize, Qt
+from PyQt6.QtCore import QBuffer, QByteArray, QCoreApplication, QIODevice, QMimeData, QSize, Qt, QThread, QTimer
 from PyQt6.QtGui import QGuiApplication, QImage
 
 from . import forma
@@ -143,6 +144,36 @@ def png_bytes(image: QImage) -> bytes:
     return ensure_phys(bytes(buf.data()), dots_per_meter(ratio_of(image)))
 
 
+# Один снимок почти всегда уходит сразу в два места: автосохранение и буфер обмена. PNG для них один и тот же, поэтому
+# второй раз он не сжимается (1.37). Хранятся только байты последнего PNG и ключ картинки, до первого повторного
+# использования или PNG_KEEP_MS. cacheKey у каждой картинки свой и меняется при любой правке: чужой PNG не отдаётся.
+PNG_KEEP_MS = 10_000
+_last_png = None   # (ключ, байты)
+
+
+def _png_once(image: QImage, out: QImage, mode: str) -> bytes:
+    """PNG картинки out = prepare(image, mode): уже сжатый для этой же картинки или новый."""
+    global _last_png
+    app = QCoreApplication.instance()
+    if app is None or QThread.currentThread() != app.thread():
+        return png_bytes(out)
+    key = (image.cacheKey(), mode, ratio_of(image), out.width(), out.height())
+    last, _last_png = _last_png, None
+    if last is not None and last[0] == key:
+        return last[1]
+    data = png_bytes(out)
+    if data:
+        _last_png = (key, data)
+        QTimer.singleShot(PNG_KEEP_MS, lambda: _forget_png(key))
+    return data
+
+
+def _forget_png(key) -> None:
+    global _last_png
+    if _last_png is not None and _last_png[0] == key:
+        _last_png = None
+
+
 # --- выдача: файл и буфер обмена --------------------------------------------
 
 def reserve_path(folder: str, stem: str, ext: str) -> str:
@@ -164,6 +195,22 @@ def reserve_path(folder: str, stem: str, ext: str) -> str:
         return path
 
 
+def file_stamp(path) -> tuple:
+    """(размер, время) файла: по ним видно, что его с тех пор переписали. None: файла нет."""
+    try:
+        st = os.stat(path)
+        return st.st_size, st.st_mtime_ns
+    except (OSError, TypeError, ValueError):
+        return None
+
+
+def same_file(a, b) -> bool:
+    try:
+        return os.path.samefile(a, b)
+    except OSError:
+        return False
+
+
 def discard_reserved(path: str) -> None:
     """Сохранение не удалось: убрать пустой файл, занятый reserve_path (файл с содержимым не трогается)."""
     try:
@@ -178,18 +225,19 @@ def save_image(image: QImage, path: str, config=None, quality: int = None) -> bo
     if path.lower().endswith(".pdf"):   # 1.36: одна страница, снимок без пережатия (pechat.py)
         from . import pechat
         return pechat.write_pdf(image, path, config)
-    out = prepare(image, size_mode(config))
+    mode = size_mode(config)
+    out = prepare(image, mode)
     # 1.36.4 (В4): запись во временный файл рядом и os.replace, как pechat.write_pdf. Обрыв (нет места, сетевая
     # папка отвалилась) раньше оставлял обрезанный файл на месте прежнего; теперь прежний файл цел.
     tmp = f"{path}.{os.getpid()}.part"
     if path.lower().endswith(".png"):
-        data = png_bytes(out)
+        data = _png_once(image, out, mode)
         if not data:
             return False
         try:
             with open(tmp, "wb") as fh:
                 fh.write(data)
-            os.replace(tmp, path)
+            replace_file(tmp, path)
         except OSError:
             _drop(tmp)
             return False
@@ -200,12 +248,29 @@ def save_image(image: QImage, path: str, config=None, quality: int = None) -> bo
     ok = out.save(tmp, fmt, quality) if quality else out.save(tmp, fmt)
     if ok:
         try:
-            os.replace(tmp, path)
+            replace_file(tmp, path)
         except OSError:
             ok = False
     if not ok:
         _drop(tmp)
     return ok
+
+
+REPLACE_TRIES = 6 if sys.platform == "win32" else 1
+REPLACE_PAUSE = 0.05
+
+
+def replace_file(src, dst) -> None:
+    """os.replace. В Windows файл, который в эту минуту читает антивирус, проводник или окно истории, заменить нельзя:
+    повторить несколько раз, всего не дольше четверти секунды (1.37)."""
+    for left in range(REPLACE_TRIES - 1, -1, -1):
+        try:
+            os.replace(src, dst)
+            return
+        except PermissionError:
+            if not left:
+                raise
+            time.sleep(REPLACE_PAUSE)
 
 
 def _drop(path: str) -> None:
@@ -222,7 +287,8 @@ def html_fragment(png: bytes, width: int, height: int) -> str:
 
 def clipboard_mime(image: QImage, config=None) -> QMimeData:
     """Данные для буфера обмена: картинка (PNG с плотностью) и, при масштабе экрана ≠ 100 %, HTML с размером в точках."""
-    out = prepare(image, size_mode(config))
+    mode = size_mode(config)
+    out = prepare(image, mode)
     mime = QMimeData()
     ratio = ratio_of(out)
     png = b""
@@ -230,16 +296,16 @@ def clipboard_mime(image: QImage, config=None) -> QMimeData:
         # 1.34, форма снимка: прозрачный PNG под именем, которое читают браузеры, мессенджеры и офис («PNG» в Windows,
         # image/png в Linux), и картинка на белом фоне для остальных (CF_DIB без альфы: иначе углы чёрные)
         mime.setImageData(forma.flatten(out, forma.background(config)))
-        png = png_bytes(out)
+        png = _png_once(image, out, mode)
         mime.setData(WINDOWS_PNG if sys.platform == "win32" else "image/png", QByteArray(png))
     else:
         # Qt сам отдаёт image/bmp, image/jpeg…; в Windows CF_DIB (плотность из картинки), PNG только у картинок с альфа-каналом
         mime.setImageData(out)
     if sys.platform != "win32" and not png:
-        png = png_bytes(out)
+        png = _png_once(image, out, mode)
         mime.setData("image/png", QByteArray(png))   # PNG с проверенным pHYs, а не перекодированный по запросу
     if is_scaled(ratio) and html_enabled(config):
-        png = png or png_bytes(out)
+        png = png or _png_once(image, out, mode)
         if len(png) * 4 // 3 + 4 <= HTML_LIMIT:
             size = out.deviceIndependentSize().toSize()
             mime.setHtml(html_fragment(png, size.width(), size.height()))

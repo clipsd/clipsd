@@ -5,7 +5,7 @@
   "settings.apply": "应用",
   "settings.auto_save": "自动保存每张截图（在编辑器中修改后文件会更新）",
   "settings.auto_save_dir": "自动保存文件夹：",
-  "settings.autostart": "随系统启动（托盘图标）",
+  "settings.autostart": "随系统启动（时钟旁的图标）",
   "settings.both_layouts": "同时适用于两种键盘布局：拉丁字母布局和俄语布局中的同一个物理按键（Alt+W 和 Alt+Ц）",
   "settings.browse": "选择…",
   "settings.browse_auto": "自动保存文件夹",
@@ -93,7 +93,7 @@
   "settings.sec_start": "启动",
   "settings.sec_theme": "样式和颜色",
   "settings.sec_translate": "图片翻译",
-  "settings.sec_tray": "托盘图标",
+  "settings.sec_tray": "时钟旁的图标",
   "settings.sec_updates": "更新",
   "settings.show_size": "选区尺寸标签（宽 × 高）",
   "settings.show_zoom": "带坐标和像素颜色的放大镜",
@@ -117,10 +117,11 @@
   "settings.tr_engine": "服务：",
   "settings.tr_note": "如果所选服务的额度用完，或 Google 未连接，翻译会自动改用另一个服务。待翻译的文字会通过互联网发送到所选服务。",
   "settings.tr_to": "译为：",
-  "settings.tray_click": "单击托盘图标时：",
+  "settings.tray_click": "单击时钟旁的图标时：",
   "settings.tray_menu": "打开菜单",
   "settings.tray_region": "区域截图",
   "settings.update_check": "自动检查更新",
   "settings.update_check_tip": "ClipSD 每 6 小时向 clipsd.github.io 查询一次是否有新版本，并提示安装。",
-  "settings.version_line": "ClipSD 版本 {version}"
+  "settings.version_line": "ClipSD 版本 {version}",
+  "settings.hotkey_hint_latin": "逐步组合您的快捷键：勾选所需的 Ctrl、Shift、Alt、Win 修饰键（可选多个，例如 Ctrl+Alt+W 由三个键组成），然后从列表中选择一个按键：字母、数字、F1-F24、Home、End、Page Up/Down、符号。或者按“录入…”，再同时按下组合键中的所有按键。"
 }

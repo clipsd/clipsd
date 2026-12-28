@@ -12,12 +12,13 @@ import subprocess
 import sys
 from pathlib import Path
 
-from PyQt6.QtCore import QPoint, QSize, Qt, QTimer, pyqtSignal
-from PyQt6.QtGui import QColor, QFont, QFontMetrics, QGuiApplication, QKeySequence
+from PyQt6.QtCore import QPoint, QPointF, QSize, Qt, QTimer, pyqtSignal
+from PyQt6.QtGui import QColor, QFont, QFontMetrics, QGuiApplication, QKeySequence, QPainter, QPen
 from PyQt6.QtWidgets import (QApplication, QButtonGroup, QSizePolicy, QStackedWidget, QCheckBox, QColorDialog, QComboBox, QDialog, QFileDialog, QFrame, QGridLayout,
                              QHBoxLayout, QLabel, QLineEdit, QKeySequenceEdit, QPushButton, QScrollArea, QStyle, QVBoxLayout,
-                             QWidget)
+                             QListView, QStyledItemDelegate, QWidget)
 
+from . import layouts
 from .i18n import tr
 from .i18n import keys as i18n_keys
 from .sysenv import child_env, open_url
@@ -361,7 +362,7 @@ class HotkeyEditor(QWidget):
             self.mod_buttons[mod] = button
             self._parts.append(button)
         self._parts.append(QLabel("+"))
-        self.key = QComboBox()
+        self.key = Combo()
         self.key.addItem(tr("settings.key_none"), "")
         for key, label in _key_choices():
             self.key.addItem(label, key)
@@ -508,6 +509,28 @@ def _themes_tokens(cfg) -> dict:
     return _themes.tokens(cfg)
 
 
+class Combo(QComboBox):
+    """Выпадающий список настроек (1.37): настоящий QComboBox (клавиатура и диктор прежние), своя тонкая стрелка и
+    список с высокими строками в цветах темы."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.arrow_color = "#5a6270"   # задаёт окно под свою тему (settings_style)
+        self.setView(QListView(self))
+        self.setItemDelegate(QStyledItemDelegate(self))   # без него строки списка не слушают таблицу стилей
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        color = QColor(self.arrow_color)
+        color.setAlphaF(1.0 if self.isEnabled() else 0.45)
+        p.setPen(QPen(color, 1.6, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+        x = 13 if self.layoutDirection() == Qt.LayoutDirection.RightToLeft else self.width() - 13
+        y = self.height() / 2
+        p.drawPolyline([QPointF(x - 4, y - 2), QPointF(x, y + 2), QPointF(x + 4, y - 2)])
+
+
 def settings_style(t) -> str:
     r = 10 if not t["dark"] else 3
     from PyQt6.QtGui import QColor as _C
@@ -526,6 +549,7 @@ def settings_style(t) -> str:
     # кнопки с белым текстом (выбранный модификатор, «Сохранить»): синий по правилу контраста 4,5:1, не акцент
     from . import themes as _themes
     t["blue_bg"], t["blue_hover"], t["blue_border"] = _themes.blue_button(t["ui_accent"])
+    t["scroll"], t["scroll_hover"] = ("#5b626b", "#7b838d") if t["dark"] else ("#b4bcc8", "#8c96a6")   # тонкая прокрутка
     t["error_text"] = _readable(_C("#d32f2f"), _C(t["dialog_bg"])).name()   # сообщение «не удалось применить»
     t["found_bg"] = "rgba(255,210,63,0.45)" if not t["dark"] else "rgba(255,210,63,0.30)"
     return f"""
@@ -538,7 +562,24 @@ QLabel#applyError {{ color: {t['error_text']}; font-size: 14px; }}
 QFrame#card {{ background: {t['card_bg']}; border: 1px solid {t['card_border']}; border-radius: {r}px; }}
 QKeySequenceEdit, QLineEdit, QComboBox {{ min-height: 32px; font-size: 14px; }}
 QLineEdit, QComboBox {{ background: {t['input_bg']}; color: {t['text']}; border: 1px solid {t['button_border']};
-    border-radius: {min(r, 4)}px; padding: 0 6px; }}
+    border-radius: {min(r, 6)}px; padding: 0 6px; }}
+QLineEdit:focus, QComboBox:focus {{ border-color: {t['ui_accent']}; }}
+QComboBox {{ padding: 0 4px 0 10px; }}
+QComboBox:hover {{ border-color: {t['ui_accent']}; }}
+QComboBox:disabled {{ color: {t['text_dim']}; border-color: {t['card_border']}; }}
+QComboBox::drop-down {{ border: none; width: 26px; }}
+QComboBox::down-arrow {{ image: none; width: 0; height: 0; }}
+QComboBox QAbstractItemView {{ background: {t['input_bg']}; color: {t['text']}; border: 1px solid {t['button_border']};
+    padding: 4px; outline: 0; selection-background-color: {t['nav_sel']}; selection-color: {t['text']}; }}
+QComboBox QAbstractItemView::item {{ min-height: 30px; padding: 0 6px; border-radius: 6px; color: {t['text']}; }}
+QComboBox QAbstractItemView::item:selected {{ background: {t['nav_sel']}; color: {t['text']}; }}
+QScrollBar:vertical {{ background: transparent; width: 10px; margin: 2px; }}
+QScrollBar:horizontal {{ background: transparent; height: 10px; margin: 2px; }}
+QScrollBar::handle:vertical {{ background: {t['scroll']}; border-radius: 3px; min-height: 32px; }}
+QScrollBar::handle:horizontal {{ background: {t['scroll']}; border-radius: 3px; min-width: 32px; }}
+QScrollBar::handle:hover {{ background: {t['scroll_hover']}; }}
+QScrollBar::add-line, QScrollBar::sub-line {{ width: 0; height: 0; border: none; }}
+QScrollBar::add-page, QScrollBar::sub-page {{ background: transparent; }}
 HotkeyEditor QPushButton {{ padding: 0 8px; }}
 HotkeyEditor QPushButton:checked {{ background: {t['blue_bg']}; color: white; border-color: {t['blue_border']};
     font-weight: bold; }}
@@ -555,8 +596,8 @@ QPushButton#navItem:hover {{ background: {t['nav_hover']}; border: none; }}
 QPushButton#navItem:checked {{ background: {t['nav_sel']}; color: {t['nav_sel_text']}; font-weight: bold; border: none; }}
 QLabel[found="true"], QCheckBox[found="true"], QPushButton[found="true"] {{ background: {t['found_bg']}; border-radius: 4px; }}
 QFrame#card[found="true"] {{ border: 2px solid {t['ui_accent']}; }}
-QPushButton#primary {{ background: {t['blue_bg']}; color: white; border: 1px solid {t['blue_border']}; font-weight: bold; }}
-QPushButton#primary:hover {{ background: {t['blue_hover']}; border-color: {t['blue_border']}; }}
+{_themes.green_button_qss("QPushButton#primary", min(r, 6), "font-weight: bold;")}
+QPushButton#primary:focus {{ border: 2px solid {t['text']}; }}
 """
 
 
@@ -660,7 +701,7 @@ class SettingsDialog(QDialog):
         globe = QLabel()
         globe.setPixmap(icons.icon("globe").pixmap(20, 20))
         grid.addWidget(globe, 0, 0)
-        self.language = QComboBox()
+        self.language = Combo()
         self.language.setIconSize(QSize(24, 16))
         for code, label in language.entries():
             self.language.addItem(icons.flag_icon(code), label, code)
@@ -691,7 +732,12 @@ class SettingsDialog(QDialog):
         self.both_layouts = WrapCheck(tr("settings.both_layouts"))
         self.both_layouts.setChecked(bool(config.get("hotkey_both_layouts", True)))
         grid.addWidget(self.both_layouts, 5, 0, 1, 3)
-        hint = QLabel(tr("settings.hotkey_hint"))
+        # 1.37: «Alt+Ц» и галочка про русскую раскладку только тем, у кого есть кириллическая раскладка; не узнали или
+        # интерфейс на ru/uk/bg: как раньше. Скрытая галочка сохраняет своё значение.
+        from .i18n import current as ui_language
+        cyrillic = ui_language() in ("ru", "uk", "bg") or layouts.has_cyrillic() is not False
+        self.both_layouts.setVisible(cyrillic)
+        hint = QLabel(tr("settings.hotkey_hint" if cyrillic else "settings.hotkey_hint_latin"))
         hint.setObjectName("hint")
         hint.setWordWrap(True)
         grid.addWidget(hint, 4, 0, 1, 3)
@@ -709,13 +755,13 @@ class SettingsDialog(QDialog):
         self.ocr_enabled = self._check(grid, 0, tr("settings.ocr_enable"),
                                        config.get("ocr_enabled", True))
         grid.addWidget(QLabel(tr("settings.ocr_mode")), 1, 0)
-        self.ocr_quality = QComboBox()
+        self.ocr_quality = Combo()
         self.ocr_quality.addItem(tr("settings.ocr_accurate"), "accurate")
         self.ocr_quality.addItem(tr("settings.ocr_fast"), "fast")
         self.ocr_quality.setCurrentIndex(1 if config.get("ocr_quality", "accurate") == "fast" else 0)
         grid.addWidget(self.ocr_quality, 1, 1, 1, 2)
         grid.addWidget(QLabel(tr("settings.ocr_langs")), 2, 0)
-        self.ocr_langs = QComboBox()
+        self.ocr_langs = Combo()
         self.ocr_langs.addItem(tr("settings.ocr_auto", langs=ocr.langs_title(ocr.default_langs())), "auto")   # 1.31
         for key, code in (("settings.ocr_ru_en", "rus+eng"), ("settings.ocr_ru", "rus"), ("settings.ocr_en", "eng")):
             self.ocr_langs.addItem(tr(key), code)
@@ -744,9 +790,9 @@ class SettingsDialog(QDialog):
                                       config.get("translate_enabled", True))
         names = translate.LANG_NAMES
         grid.addWidget(QLabel(tr("settings.tr_to")), 1, 0)
-        self.tr_to = QComboBox()
+        self.tr_to = Combo()
         grid.addWidget(QLabel(tr("settings.tr_alt")), 2, 0)
-        self.tr_alt = QComboBox()
+        self.tr_alt = Combo()
         from . import icons
         self.tr_to.addItem(icons.flag_icon("auto"), translate.auto_label(config), "auto")
         for code in translate.TARGETS:   # 1.32: флаги языков, как в списке языка интерфейса
@@ -759,7 +805,7 @@ class SettingsDialog(QDialog):
         grid.addWidget(self.tr_to, 1, 1, 1, 2)
         grid.addWidget(self.tr_alt, 2, 1, 1, 2)
         grid.addWidget(QLabel(tr("settings.tr_engine")), 3, 0)
-        self.tr_engine = QComboBox()
+        self.tr_engine = Combo()
         for code, title in translate.ENGINES:
             self.tr_engine.addItem(title, code)
         self.tr_engine.setCurrentIndex(max(0, self.tr_engine.findData(config.get("translate_engine", "mymemory"))))
@@ -795,7 +841,7 @@ class SettingsDialog(QDialog):
         # Трей
         grid = self._card(pg["general"], tr("settings.sec_tray"), "tray")
         grid.addWidget(QLabel(tr("settings.tray_click")), 0, 0)
-        self.tray_click = QComboBox()
+        self.tray_click = Combo()
         self.tray_click.addItem(tr("settings.tray_region"), "region")
         self.tray_click.addItem(tr("settings.tray_menu"), "menu")
         self.tray_click.setCurrentIndex(0 if config.get("tray_click", "region") == "region" else 1)
@@ -810,7 +856,7 @@ class SettingsDialog(QDialog):
         browse.clicked.connect(lambda: self._browse(self.save_dir, tr("settings.browse_save")))
         grid.addWidget(browse, 0, 2)
         grid.addWidget(QLabel(tr("settings.format")), 1, 0)
-        self.save_format = QComboBox()
+        self.save_format = Combo()
         self.save_format.addItem(tr("settings.fmt_png"), "png")
         self.save_format.addItem(tr("settings.fmt_jpg"), "jpg")
         self.save_format.setCurrentIndex(1 if config.get("save_format", "png") == "jpg" else 0)
@@ -829,7 +875,7 @@ class SettingsDialog(QDialog):
         # 1.32: в списке короткие пункты, пояснение выбранного строкой под списком с переносом по словам: длинные
         # пункты обрезались в окне по разделам на экране 1280x720 при 150% (и шире шрифт, например DejaVu Sans)
         grid.addWidget(QLabel(tr("settings.snapshot_size")), 5, 0)
-        self.snapshot_size = QComboBox()
+        self.snapshot_size = Combo()
         self.snapshot_size.addItem(tr("settings.size_full"), hidpi.SIZE_FULL)
         self.snapshot_size.addItem(tr("settings.size_screen"), hidpi.SIZE_SCREEN)
         self.snapshot_size_hint = QLabel()
@@ -850,12 +896,19 @@ class SettingsDialog(QDialog):
         self.clip_html.setToolTip(tr("settings.clip_html_tip"))
         # 1.36: PDF только вручную («Сохранить» с форматом PDF, «Сохранить в PDF»); автосохранение остаётся PNG/JPEG
         grid.addWidget(QLabel(tr("settings.pdf_page")), 8, 0)
-        self.pdf_page = QComboBox()
+        self.pdf_page = Combo()
         self.pdf_page.addItem(tr("settings.pdf_page_image"), "image")
         self.pdf_page.addItem(tr("settings.pdf_page_a4"), "a4")
         self.pdf_page.setCurrentIndex(1 if config.get("pdf_page", "image") == "a4" else 0)
         self.pdf_page.setToolTip(tr("settings.pdf_page_tip"))
         grid.addWidget(self.pdf_page, 8, 1, 1, 2)
+
+        # История снимков (1.37)
+        grid = self._card(pg["shot"], tr("istoriya.title"), "history")
+        self.history_edits = self._check(grid, 0, tr("istoriya.set_edits"), config.get("history_edits", True))
+        self._hint(grid, 1, tr("istoriya.set_edits_hint"))
+        self.history_text = self._check(grid, 2, tr("istoriya.set_text"), config.get("history_text", False))
+        self._hint(grid, 3, tr("istoriya.set_text_hint"))
 
         # Оформление
         from .editor import THEME_DEFAULTS, theme
@@ -863,7 +916,7 @@ class SettingsDialog(QDialog):
         current = theme(config)
         grid = self._card(pg["editor"], tr("settings.sec_theme"), "theme")
         grid.addWidget(QLabel(tr("settings.style")), 0, 0)
-        self.ui_theme = QComboBox()
+        self.ui_theme = Combo()
         for key, preset in _themes.THEMES.items():
             self.ui_theme.addItem(_themes.title(key), key)
         self.ui_theme.setCurrentIndex(max(0, self.ui_theme.findData(_themes.name(config))))
@@ -874,21 +927,22 @@ class SettingsDialog(QDialog):
                                            ("ui_panel", "settings.color_panel"),
                                            ("ui_field", "settings.color_field")), start=1):
             grid.addWidget(QLabel(tr(text) + ":"), row, 0)
-            button = QPushButton()
+            button = QPushButton()   # 1.37: образец цвета без кода, код в подсказке
             button.setMinimumSize(button.fontMetrics().horizontalAdvance("#DDDDDD") + 36, 28)
+            button.setProperty("label", tr(text))
             button.clicked.connect(lambda _c, k=key: self._pick_color(k))
             self.colors[key] = button
             self._show_color(key, current[key])
             grid.addWidget(button, row, 1, Qt.AlignmentFlag.AlignLeft)
         grid.addWidget(QLabel(tr("settings.frame")), 4, 0)
-        self.frame = QComboBox()
+        self.frame = Combo()
         for px, text in ((4, "settings.frame_thin"), (8, "settings.frame_mid"), (12, "settings.frame_thick")):
             self.frame.addItem(tr(text), px)
         self.frame.setCurrentIndex(max(0, self.frame.findData(current["ui_frame"])))
         grid.addWidget(self.frame, 4, 1, 1, 2)
         grid.addWidget(QLabel(tr("settings.frame_style")), 5, 0)
         from .editor import FRAME_STYLES, frame_style
-        self.frame_style = QComboBox()
+        self.frame_style = Combo()
         for key, text in FRAME_STYLES:
             self.frame_style.addItem(text, key)
         self.frame_style.setCurrentIndex(max(0, self.frame_style.findData(frame_style(config))))
@@ -940,6 +994,7 @@ class SettingsDialog(QDialog):
         grid.addWidget(tour_sel, 5, 0, 1, 3, Qt.AlignmentFlag.AlignLeft)
         self.tour_button, self.tour_selector_button = tour, tour_sel
 
+        self._tint_arrows(_themes.tokens(config))
         for box in self.findChildren(QComboBox):   # ширина по полю, а не по самому длинному пункту
             box.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
             box.setMinimumContentsLength(10)
@@ -1083,6 +1138,7 @@ class SettingsDialog(QDialog):
         "language": "language lang locale", "updates": "update upgrade version check release new whats news features highlight",
         "hotkeys": "hotkey shortcut keyboard key combination alt ctrl shift win", "tray": "tray icon click notification area",
         "start": "startup autostart launch login boot", "select": "selection area zoom magnifier size remember region capture",
+        "history": "history recent gallery old previous search text edit again undo privacy",
         "save": "save folder directory format png jpg jpeg pdf page a4 print file autosave size scale scaling resolution dpi hidpi clipboard", "theme": "theme style appearance color dark light frame border editor тема тёмная темная светлая цвет оформление",
         "ocr": "ocr text recognition tesseract languages", "translate": "translate translation engine google mymemory email key limit",
         "about": "about license version tour intro help gpl site telegram news channel trademark name icon terms",
@@ -1240,6 +1296,15 @@ class SettingsDialog(QDialog):
         grid.addWidget(box, row, 0, 1, 3)
         return box
 
+    def _hint(self, grid, row, text) -> QLabel:
+        """Пояснение под галочкой, по левому краю её текста."""
+        label = QLabel(text)
+        label.setObjectName("hint")
+        label.setWordWrap(True)
+        label.setContentsMargins(24, 0, 0, 0)
+        grid.addWidget(label, row, 0, 1, 3)
+        return label
+
     def _hotkey_row(self, grid, row, text, value) -> HotkeyEditor:
         label = QLabel(text + ":")
         grid.addWidget(label, 2 * row, 0, 1, 3)      # подпись над полем: поле с кнопками широкое
@@ -1247,6 +1312,11 @@ class SettingsDialog(QDialog):
         editor.label = label
         grid.addWidget(editor, 2 * row + 1, 0, 1, 3)
         return editor
+
+    def _tint_arrows(self, tokens):
+        for box in self.findChildren(Combo):
+            box.arrow_color = tokens["text_dim"]
+            box.update()
 
     def _check_updates_now(self):
         """«Проверить обновления»: тот же путь, что у пункта меню значка (из исходников: сообщение updater.disabled.dev)."""
@@ -1262,10 +1332,20 @@ class SettingsDialog(QDialog):
     def _show_color(self, key, color):
         color = QColor(color).name()
         self.colors[key].setProperty("color", color)
-        fg = "#000000" if QColor(color).lightnessF() > 0.6 else "#ffffff"
-        self.colors[key].setText(color.upper())
-        self.colors[key].setStyleSheet(f"QPushButton {{ background: {color}; color: {fg}; border: 1px solid #777; }}")
+        ring = "#000000" if QColor(color).lightnessF() > 0.6 else "#ffffff"
+        self.colors[key].setStyleSheet(f"QPushButton {{ background: {color}; border: 1px solid #777; }}"
+                                       f" QPushButton:hover {{ border: 2px solid #777; }}"
+                                       f" QPushButton:focus {{ border: 3px solid {ring}; }}")
+        self.colors[key].setAccessibleName(f"{self.colors[key].property('label')}: {color.upper()}")
+        self._color_tip(key)
         self._refresh_apply()
+
+    def _color_tip(self, key, note=None):
+        """Подсказка образца цвета: пояснение (если есть) и код цвета."""
+        button = self.colors[key]
+        if note is not None:
+            button.setProperty("note", note)
+        button.setToolTip("\n".join(t for t in (button.property("note"), button.property("color").upper()) if t))
 
     def _pick_color(self, key):
         color = QColorDialog.getColor(QColor(self.colors[key].property("color")), self, tr("settings.color_dialog"))
@@ -1288,15 +1368,16 @@ class SettingsDialog(QDialog):
         tip = tr("settings.frame_inactive_tip") if plain else (tr("settings.frame_inactive_thin_tip") if style == "thin" else "")
         self.frame.setEnabled(style not in ("plain", "thin"))
         self.frame.setToolTip(tip)
-        self.colors["ui_accent"].setToolTip(tr("settings.accent_tip") if not plain else
-                                            tr("settings.accent_tip_plain"))
+        self._color_tip("ui_accent", tr("settings.accent_tip") if not plain else tr("settings.accent_tip_plain"))
         self.frame_style.setToolTip(tr("settings.frame_style_tip"))
 
     def _theme_changed(self, _index):
         """Сменили стиль: цвета берутся из него, окно настроек сразу перекрашивается."""
         from . import themes as _themes
         self._reset_theme()
-        self.setStyleSheet(settings_style(_themes.tokens({"ui_theme": self.ui_theme.currentData()})))
+        tokens = _themes.tokens({"ui_theme": self.ui_theme.currentData()})
+        self.setStyleSheet(settings_style(tokens))
+        self._tint_arrows(tokens)
 
     def _browse(self, field=None, title=None):
         field = field or self.save_dir
@@ -1369,6 +1450,8 @@ class SettingsDialog(QDialog):
             "save_ask": not self.save_ask.isChecked(),
             "auto_save": self.auto_save.isChecked(),
             "auto_save_dir": self.auto_save_dir.text().strip() or self.config.get("auto_save_dir", ""),
+            "history_edits": self.history_edits.isChecked(),
+            "history_text": self.history_text.isChecked(),
             "snapshot_size": self.snapshot_size.currentData(),
             "pdf_page": self.pdf_page.currentData(),
             "clip_html": self.clip_html.isChecked(),

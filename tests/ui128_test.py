@@ -23,7 +23,7 @@ with open(_cfg, "w", encoding="utf-8") as _f:
                            {"name": "B", "x": 1600, "y": 0, "width": 1600, "height": 700, "logicalDpi": 96, "logicalBaseDpi": 96}]}, _f)
 os.environ["QT_QPA_PLATFORM"] = "offscreen:configfile=" + _cfg
 
-from PyQt6.QtCore import QEvent, QPoint, QRect, Qt
+from PyQt6.QtCore import QTimer, QEvent, QPoint, QRect, Qt
 from PyQt6.QtGui import QColor, QFont, QFontInfo, QFontMetrics, QGuiApplication, QImage, QPainter, QPixmap
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication, QPushButton
@@ -155,11 +155,10 @@ translate.start = spy_start
 # 1. Окно выделения: обе кнопки на панели, обе нажимаются
 sel = new_selector(kept=KEPT_B)
 keys = [k for k, *_ in sel._bar_buttons()]
-check("translate" in keys and "translate_pick" in keys and "translate_all" not in keys and keys.count("translate") == 1,
-      "в панели окна выделения есть «Перевести выделенное» и «Выделить и перевести», кнопки «весь экран» в верхнем ряду нет (1.31.1)")
+check("translate" in keys and "translate_pick" not in keys and "translate_all" not in keys and keys.count("translate") == 1,
+      "в панели окна выделения одна плитка «Перевести» (1.37), кнопки «весь экран» в верхнем ряду нет (1.31.1)")
 labels = {k: t for k, t, *_ in sel._bar_buttons()}
-check(labels["translate"] == "Перевести выделенное" and labels["translate_pick"] == "Выделить и перевести",
-      f"подписи кнопок: {labels['translate']!r}, {labels['translate_pick']!r}")
+check(labels["translate"] == "Перевести", f"подпись плитки: {labels['translate']!r}")
 sel.repaint()
 spawned = []
 sel._tr_spawn_floating = lambda r: spawned.append((QRect(r), False))
@@ -173,7 +172,15 @@ sel.repaint()
 spawned = []
 sel._tr_spawn_floating = lambda r: spawned.append((QRect(r), False))
 sel._tr_spawn_full = lambda r: spawned.append((QRect(r), True))
-click_at(sel, button_rect(sel, "translate_pick"))
+def pick_second():   # меню стрелки открыто: выбрать второй способ
+    menu = sel._translate_menu_open
+    menu.actions()[1].trigger()
+    menu.close()
+
+
+QTimer.singleShot(200, pick_second)
+r = button_rect(sel, "translate")
+click_at(sel, QRect(r.right() - 12, r.top(), 12, r.height()))
 check(spawned == [] and sel.translate_mode, f"«Выделить и перевести»: режим перевода, рамка не переводится: {spawned}")
 sel.close()
 
@@ -272,7 +279,7 @@ for width in (300, 600, 1200):
     else:
         corner = last and bar.right() - copy.right() <= 12
     mon = MON_B if width < 800 else MON_A
-    check("translate" in rects and "translate_pick" in rects, f"рамка {width}: обе кнопки перевода на панели (размер {sel.bar_level['name']}, "
+    check("translate" in rects, f"рамка {width}: плитка перевода на панели (размер {sel.bar_level['name']}, "
                                                               f"значки: {not sel.bar_level['text']})")
     check(inside and not overlap, f"рамка {width}: кнопки внутри панели и не пересекаются {overlap[:1]}")
     check(corner, f"рамка {width}: «Скопировать и закрыть» в правом нижнем углу панели")
@@ -288,10 +295,12 @@ sel.show()
 settle(4)
 sel.repaint()
 check(not sel.bar_level["text"], "узкая панель (экран 480 точек): верхний ряд сокращён до значков")
-sel.hover_button = "translate_pick"
+sel.hover_button = "translate_menu"
 sel.repaint()
 sel.hover_button = None
-hovered = next(f"{t} ({s})" for k, t, s, _r in sel._bar_layout()[0] if k == "translate_pick")
+sel.hover_button = "translate_menu"
+hovered = sel.translate_hint("Ctrl+L")
+sel.hover_button = None
 check(hovered == "Выделить и перевести (Ctrl+P)", f"полное название и клавиша для подсказки: {hovered}")
 sel.close()
 

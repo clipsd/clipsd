@@ -62,6 +62,16 @@ def installed_any(base: Path = None) -> bool:
         return False
 
 
+def version_on_disk(base: Path = None) -> int:
+    """Версия дополнения ClipSD в папке пользователя; 0: нет или не прочитать. GNOME загружает её при входе в систему,
+    поэтому сразу после обновления в Shell ещё работает прежняя."""
+    folder = (Path(base) if base is not None else extensions_base()) / EXT_UUID
+    try:
+        return int(json.loads((folder / "metadata.json").read_text(encoding="utf-8")).get("version", 0))
+    except (OSError, ValueError, TypeError, AttributeError):
+        return 0
+
+
 def _gsettings(run, *args) -> str:
     out = run(["gsettings", *args], capture_output=True, text=True, timeout=5, env=child_env())
     if out.returncode != 0:

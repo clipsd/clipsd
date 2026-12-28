@@ -19,7 +19,7 @@ from PyQt6.QtCore import QObject  # noqa: E402
 from PyQt6.QtWidgets import QApplication  # noqa: E402
 
 app = QApplication(sys.argv)
-from clipshot import app as appmod, i18n  # noqa: E402
+from clipshot import app as appmod, dlinnyy_ui, i18n  # noqa: E402
 from clipshot.i18n import tr  # noqa: E402
 
 failures = []
@@ -81,7 +81,12 @@ for dark in (False, True):
             check(order[0] == "sec:Снимок" and order[1].startswith("Область экрана\tCtrl+Shift+S"), "ru: раздел «Снимок», первым «Область экрана» с клавишей из настроек")
             check(acts[1].font().bold() and not acts[2].font().bold(), "жирный только «Область экрана»")
             check(acts[2].text() == "Весь экран\tAlt+F", "«Весь экран» с сочетанием из настроек")
-            check([a.text() for a in acts[3:6]] == ["Запись видео", "Скриншот/фото с телефона", "Открыть изображение…"], "порядок группы «Снимок»")
+            names = [a.text() for a in acts[3:acts.index(next(a for a in acts if a.isSeparator()))]]
+            check([t for t in names if t != "Длинный снимок с прокруткой"] == ["Запись видео", "С телефона", "Открыть изображение…"],
+                  f"порядок группы «Снимок»: {names}")
+            check(names[0] == "Длинный снимок с прокруткой" if dlinnyy_ui.supported() else "Длинный снимок с прокруткой" not in names,
+                  "«Длинный снимок с прокруткой» (1.37) сразу после «Весь экран», если рабочий стол это умеет")
+            check(order.index("История снимков") < order.index("Папка со снимками"), "«История снимков» (1.37) перед папкой")
             check("sec:Инструменты" in order and order.index("sec:Инструменты") > order.index("Открыть изображение…"), "раздел «Инструменты» после снимков")
             check(order.index("Папка со снимками") < order.index("Настройки…") < order.index("Обучение"), "папка, настройки, затем подменю")
             check(order.index("Обучение") < order.index("Справка") < order.index("Язык · Language") < order.index("Выход"), "Обучение, Справка, Язык, Выход")
@@ -93,7 +98,7 @@ for dark in (False, True):
             check([a.text() for a in helpm.actions()] == ["Проверить обновления", "Оценить ClipSD", "О программе"], "подменю «Справка»")
             # действия вызывают прежние обработчики
             want = {"Область экрана\tCtrl+Shift+S": "capture_region", "Весь экран\tAlt+F": "capture_fullscreen",
-                    "Запись видео": "open_screen_recording", "Скриншот/фото с телефона": "open_phone",
+                    "Запись видео": "open_screen_recording", "С телефона": "open_phone",
                     "Открыть изображение…": "open_file", "Папка со снимками": "open_folder", "Настройки…": "open_settings",
                     "Ознакомление": "open_oznakomlenie", "Что нового": "show_novoe", "Знакомство с программой": "demo_tour",
                     "Знакомство с окном выделения": "demo_selector_tour", "Оценить ClipSD": "show_rating",

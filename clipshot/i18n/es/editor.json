@@ -235,5 +235,6 @@
   "editor.zoom_in_tip": "Aumentar el zoom (Ctrl+más, Ctrl+rueda hacia arriba)",
   "editor.zoom_out_tip": "Reducir el zoom (Ctrl+menos, Ctrl+rueda hacia abajo)",
   "editor.zoom_reset_tip": "Volver al zoom del 100 % (Ctrl+0)",
-  "editor.autosave_failed": "El archivo de la captura no se actualizó: el disco está lleno o la carpeta no está disponible. Guarde la captura en otro lugar."
+  "editor.autosave_failed": "El archivo de la captura no se actualizó: el disco está lleno o la carpeta no está disponible. Guarde la captura en otro lugar.",
+  "editor.autosave_apart": "Otro programa ha cambiado el archivo de la captura y se ha dejado como está. Su versión está guardada al lado: {path}"
 }

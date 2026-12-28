@@ -7,6 +7,7 @@
 import datetime
 import math
 import os
+import re
 import sys
 
 from PyQt6.QtCore import QEvent, QKeyCombination, QMimeData, QObject, QPoint, QPointF, QRect, QRectF, QSize, Qt, QTimer, pyqtSignal
@@ -3591,6 +3592,54 @@ def _draw_notice_icon(p, kind, c, color):
         p.drawPoint(QPointF(x, y - 3.5))
 
 
+class InfoLabel(QLabel):
+    """Подпись слева внизу («640 × 300 пикс.»). В узком окне место ей достаётся последней; раньше она обрезалась по точкам,
+    и «640 × 300» читалось как «640 × 30» (28.12.2026). Теперь размер виден целиком, без единиц или не виден совсем,
+    остальные тексты кончаются «…». Полный текст, если он не поместился, во всплывающей подсказке."""
+    SIZE = re.compile(r"^(\d+ × \d+)( [^·]+)?(?: · .*)?$")
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._full, self._tip = "", ""
+
+    def setText(self, text):
+        self._full = text or ""
+        self._fit()
+
+    def text(self):
+        return self._full
+
+    def shown(self) -> str:
+        return super().text()
+
+    def setToolTip(self, tip):
+        self._tip = tip or ""
+        self._fit()
+
+    def variants(self, width: int) -> list:
+        m = self.SIZE.match(self._full)
+        if not m:
+            return [self._full, self.fontMetrics().elidedText(self._full, Qt.TextElideMode.ElideRight, width), ""]
+        return [self._full, m.group(1) + (m.group(2) or "").rstrip(), m.group(1), m.group(1).replace(" ", ""), ""]
+
+    def _fit(self):
+        width = self.contentsRect().width()
+        fm = self.fontMetrics()
+        shown = next(v for v in self.variants(width) if fm.horizontalAdvance(v) <= width or not v)
+        if shown != super().text():
+            super().setText(shown)
+        super().setToolTip(self._tip or (self._full if shown != self._full else ""))
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._fit()
+
+    def changeEvent(self, event):
+        super().changeEvent(event)
+        if event.type() in (QEvent.Type.FontChange, QEvent.Type.StyleChange):
+            self._fit()
+
+
 class DecoFrame(QFrame):
     """Рамка вокруг холста (1.36): вокруг снимка остаётся место под тень, рамку и поля, и здесь они нарисованы тем
     же кодом, что и в готовой картинке (ten_ramka.paint_backdrop). Холст и координаты пометок при этом не меняются."""
@@ -3645,7 +3694,6 @@ def merge_privacy_pass(words, extra, tag="x") -> list:
 
 class EditorWindow(QMainWindow):
     closed = pyqtSignal(object)
-    qr_ready = pyqtSignal(object, object)   # 1.36: (ключ картинки, найденные коды) из потока чтения кода
     QR_DELAY_MS = 500                       # пауза после правки, потом снимок читается заново
 
     def __init__(self, image: QImage, ctx, origin: QPoint = None):
@@ -3718,7 +3766,6 @@ class EditorWindow(QMainWindow):
         self._qr_timer = QTimer(self)
         self._qr_timer.setSingleShot(True)
         self._qr_timer.timeout.connect(self._qr_scan)
-        self.qr_ready.connect(self._qr_found)
         self.canvas.changed.connect(self._qr_schedule)
         self.canvas.resized.connect(self._qr_schedule)
 
@@ -3866,6 +3913,7 @@ class EditorWindow(QMainWindow):
         button.setIcon(icon)
         button.setIconSize(QSize(24, 24))
         button.setToolTip(tip)
+        button.setAccessibleName(tip.split("\n")[0].split(" (")[0])   # 1.37: кнопка из одного значка названа и для диктора
         button.setCheckable(checkable)
         button.setFixedSize(36, 36)
         button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
@@ -4010,6 +4058,11 @@ class EditorWindow(QMainWindow):
         top_row.addSpacing(6)
         top_row.addWidget(phone_b)
         top_row.addSpacing(8)
+        history = self._tool_button(icons.icon("history"), tr("istoriya.tip"), "action", False)   # 1.37: история снимков
+        history.setAccessibleName(tr("istoriya.title"))
+        history.clicked.connect(self.open_history)
+        self.history_button = history
+        top_row.addWidget(history)
         bell = BellButton()
         self._style_tool_button(bell, icons.icon("bell"), tr("editor.bell_tip"), "bell", False)
         bell.clicked.connect(self.show_notifications)
@@ -4557,10 +4610,10 @@ class EditorWindow(QMainWindow):
         row = QHBoxLayout(bottom)
         row.setContentsMargins(10, 6, 6, 6)
         row.setSpacing(6)   # 1.36: с «Печать ▾» самый узкий вид нижней строки укладывается в 656 px и на широких шрифтах
-        self.info = QLabel()
+        self.info = InfoLabel()
         self.info.setObjectName("info")
         self.info.setMinimumWidth(10)
-        self.info.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)   # длинная подсказка обрезается
+        self.info.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)   # мало места: InfoLabel.variants
         row.addWidget(self.info, 1)   # подпись занимает всё свободное место слева от кнопок
         zoom_out = QPushButton("−")
         zoom_out.setToolTip(tr("editor.zoom_out_tip"))
@@ -4763,6 +4816,7 @@ class EditorWindow(QMainWindow):
         bind(["Escape"], self.escape)
         bind(["Ctrl+D"], self.canvas.duplicate_selected)
         bind(["Ctrl+,"], self.open_settings)
+        bind(["Ctrl+H"], self.open_history)   # 1.37: «История снимков»
         bind(["Ctrl++", "Ctrl+="], lambda: self.zoom_step(1))
         bind(["Ctrl+-"], lambda: self.zoom_step(-1))
         bind(["Ctrl+0"], lambda: self.set_zoom(1.0))
@@ -5604,7 +5658,7 @@ class EditorWindow(QMainWindow):
         slider.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         spin = QSpinBox()
         spin.setObjectName("radiusSpin")
-        spin.setSuffix(" px")
+        spin.setSuffix(" " + tr("common.px"))
         spin.setKeyboardTracking(False)   # число применяется по Enter, стрелкам и уходу из поля, а не на каждой цифре
         spin.setFixedHeight(28)
         label.setBuddy(spin)
@@ -6101,7 +6155,7 @@ class EditorWindow(QMainWindow):
         # подпись размера слева («1920 × 1080 px») сжимается без предела (политика Ignored), поэтому в минимальную
         # ширину строки не входит: для подписей кнопок место под неё добавляем сами, иначе они вытесняют её до «900»
         # (30.11.2026). Самый узкий вид (значки) не меняется: от него зависит наименьшая ширина окна.
-        info_need = self.info.fontMetrics().horizontalAdvance("9999 × 9999 px") + 12
+        info_need = self.info.fontMetrics().horizontalAdvance("9999 × 9999 " + tr("common.px")) + 12
         self._need_bottom = (full + info_need, compact)
         self._need_bottom_pin = full_pin + info_need
         self._stage = self._row2_state = self._bottom_state = None   # вид выбирается заново при следующей подгонке
@@ -7464,7 +7518,7 @@ class EditorWindow(QMainWindow):
         if getattr(self, "_bottom_compact", False):
             self.zoom_fit_button.setIcon(icons.icon("fit"))
         for button, name in ((self.undo_button, "undo"), (self.redo_button, "redo"),
-                             (self.insert_button, "insert"), (self.help_button, "help"), (self.bell_button, "bell"),
+                             (self.insert_button, "insert"), (self.help_button, "help"), (self.bell_button, "bell"), (self.history_button, "history"),
                              (self.settings_button, "settings"), (self.language_button, "globe"),
                              (self.pin_button, "pin"),
                              (self.save_button, "save"), (self.print_button, "print"),
@@ -7564,7 +7618,7 @@ class EditorWindow(QMainWindow):
 
     def _update_info(self):
         pad = 2 * round(self.canvas.deco.pad() * self._ratio())   # 1.36: размер готовой картинки с рамкой, тенью и полями
-        size = f"{self.canvas.base.width() + pad} × {self.canvas.base.height() + pad} px"
+        size = f"{self.canvas.base.width() + pad} × {self.canvas.base.height() + pad} {tr('common.px')}"
         if getattr(self, "crop_ok_button", None) is not None:
             self.crop_ok_button.setEnabled(self.canvas.crop_pending)   # «Обрезать» доступно, когда есть рамка
             self.crop_top.findChild(QLabel, "trSub").setText(
@@ -7668,11 +7722,32 @@ class EditorWindow(QMainWindow):
         w, h = self.canvas.lw() + pad + 2 * FRAME_WIDTH + 6, self.canvas.lh() + pad + 2 * FRAME_WIDTH + 6
         self.set_zoom(min(1.0, vp.width() / w, vp.height() / h), fit=True)
 
-    def _auto_fit(self):
-        """Снимок больше окна (например, два монитора сразу): сразу показываем целиком."""
+    long_page = False   # 1.37: длинный снимок (app._long_done): открывается по ширине
+    TALL = 2.6   # выше ширины во столько раз: длинная страница, а не снимок телефона (у телефонов до 2,4)
+
+    def zoom_width(self):
+        """Снимок по ширине окна, но не крупнее 100%, с верхнего края: длинную страницу читают прокруткой."""
         vp = self.scroll.viewport().size()
-        if self.canvas.lw() + 2 * FRAME_WIDTH > vp.width() or self.canvas.lh() + 2 * FRAME_WIDTH > vp.height():
-            self.zoom_fit()
+        bar = self.scroll.verticalScrollBar().sizeHint().width()
+        w = self.canvas.lw() + 2 * self.canvas.deco_pad() + 2 * FRAME_WIDTH + 6
+        room = vp.width() - bar
+        more = w - room
+        if 0 < more <= 60 and self.width() + more <= self._screen_area().width() - 20 and not self.isMaximized():
+            self.resize(self.width() + more, self.height())   # не хватило ширины полосы прокрутки: 100% и чёткий текст
+            room = w
+        self.set_zoom(min(1.0, room / w))
+        later(self, 0, lambda: self.scroll.verticalScrollBar().setValue(0))
+
+    def _auto_fit(self):
+        """Снимок больше окна (например, два монитора сразу): сразу показываем целиком. 1.37: длинная страница целиком
+        была бы полоской в 10%, она открывается по ширине и с верха."""
+        vp = self.scroll.viewport().size()
+        w, h = self.canvas.lw(), self.canvas.lh()
+        if w + 2 * FRAME_WIDTH > vp.width() or h + 2 * FRAME_WIDTH > vp.height():
+            if h > vp.height() and (self.long_page or h > self.TALL * w):
+                self.zoom_width()
+            else:
+                self.zoom_fit()
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -7800,15 +7875,76 @@ class EditorWindow(QMainWindow):
             cfg = dict(cfg, snapshot_size="full")
         return cfg
 
+    @property
+    def autosave_path(self):
+        """Файл этого снимка в папке снимков или None. Вместе с путём запоминается, каким файл был (1.37)."""
+        return getattr(self, "_autosave_path", None)
+
+    @autosave_path.setter
+    def autosave_path(self, path):
+        self._autosave_path, self._autosave_stamp = path, hidpi.file_stamp(path)
+
+    def _autosave_rewritten(self) -> bool:
+        """Файл снимка с тех пор изменила другая программа. Размер тот же, а время другое: так бывает и от копирования
+        или синхронизации, тогда сверяется содержимое."""
+        was, now = self._autosave_stamp, hidpi.file_stamp(self.autosave_path)
+        if was is None or now is None or now == was:
+            return False
+        from . import istoriya
+        return now[0] != was[0] or istoriya.rewritten(self.autosave_path)
+
+    def _autosave_apart(self) -> bool:
+        """Правка пойдёт в новый файл рядом: чужая работа в прежнем остаётся целой. False: папка недоступна."""
+        folder, name = os.path.split(self.autosave_path)
+        stem, ext = os.path.splitext(name)
+        try:
+            self.autosave_path = hidpi.reserve_path(folder, re.sub(r"(?<=_\d\d-\d\d-\d\d)_\d+$", "", stem), ext[1:])
+        except OSError:
+            return False
+        return True
+
     def _update_autosave(self, image: QImage) -> bool:
         """Снимок уже сохранён автоматически: после правок файл обновляется готовой картинкой. False: записать не
         удалось (нет места, папка недоступна; прежний файл цел), человеку сказано (1.36.4, В4)."""
-        path = getattr(self, "autosave_path", None)
+        path = self.autosave_path
         if path and self.canvas.modified:
-            if not hidpi.save_image(image, path, self.export_config(), getattr(self, "autosave_quality", None)):
+            before = path
+            if self._autosave_rewritten():
+                if not self._autosave_apart():
+                    self.show_toast(tr("editor.autosave_failed"))
+                    return False
+                path = self.autosave_path
+            cfg = self.export_config()
+            if getattr(self, "keep_pixels", False):   # файл открыт из истории без записи правок: точек в нём не убавится
+                cfg = dict(cfg, snapshot_size="full")
+            if not hidpi.save_image(image, path, cfg, getattr(self, "autosave_quality", None)):
+                if path != before:
+                    hidpi.discard_reserved(path)
+                    self._autosave_path = before   # след прежнего файла другой: и в следующий раз он не перепишется
                 self.show_toast(tr("editor.autosave_failed"))
                 return False
+            self.autosave_path = path   # запомнить файл таким, каким он записан
+            self.restart_written = False   # и в записи на случай сбоя тоже
+            again = getattr(self.ctx, "schedule_crash_save", None)
+            if again is not None:
+                again()
+            if path != before:
+                self.ctx.notify(tr("editor.autosave_apart", path=path))
+            from . import istoriya   # 1.37: рядом исходник и пометки, чтобы правку можно было продолжить из истории
+            istoriya.remember(path, self.canvas, self.ctx.config, getattr(self, "phone_photo", False),
+                              getattr(self, "autosave_quality", None))
+            reading = getattr(self.ctx, "reading", None)
+            if reading is not None:
+                reading.soon()   # слова исправленного снимка читаются заново
         return True
+
+    def open_history(self):
+        """«История снимков» (часы в шапке, Ctrl+H, 1.37). В учебном редакторе окна программы не открываются."""
+        from . import ocr
+        if ocr.training_owner(self):
+            self.show_toast(tr("istoriya.training"))
+            return
+        self.ctx.open_history()
 
     def copy_shortcut(self):
         """Ctrl+C: в режиме текста копирует выделенный текст, иначе снимок."""
@@ -7896,13 +8032,11 @@ class EditorWindow(QMainWindow):
             return
         self._qr_busy = True
         import threading
+        from . import pochta
+        send = pochta.to(self._qr_found)   # 1.37: окно могут закрыть, пока читается
 
         def work(img=QImage(image), k=key):
-            codes = qr_read.find_codes(img)
-            try:
-                self.qr_ready.emit(k, codes)
-            except RuntimeError:   # окно закрыли, пока читалось
-                pass
+            send(k, qr_read.find_codes(img))
         threading.Thread(target=work, name="clipsd-qr", daemon=True).start()
 
     def _qr_found(self, key, codes):
@@ -7947,6 +8081,8 @@ class EditorWindow(QMainWindow):
             card.exec()
             return
         self.ctx.config["save_dir"] = os.path.dirname(path)
+        if self.autosave_path and hidpi.same_file(path, self.autosave_path):
+            self._autosave_stamp = hidpi.file_stamp(path)   # выбран сам файл снимка: переписали его мы, а не другая программа
         self._update_autosave(image)
         self.ctx.notify(tr("editor.saved", path=path))
         self.exported = True

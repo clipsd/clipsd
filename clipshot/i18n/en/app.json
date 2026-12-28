@@ -45,7 +45,7 @@
   "app.tray_tip": "ClipSD: capture an area ({hotkey})",
   "app.ext_installed_title": "ClipSD extension installed",
   "app.ext_updated_title": "ClipSD extension updated",
-  "app.ext_relogin_text": "For ClipSD to see all windows, log out once and log back in: this is how GNOME loads the extension. Save your work in open programs before you log out.",
+  "app.ext_relogin_text": "For the extension to start working, log out once and log back in: this is how GNOME loads the extension. Save your work in open programs before you log out.",
   "app.ext_logout": "Log out…",
   "app.ext_old_title": "An old ClipSD extension was found",
   "app.ext_old_text": "The window list works through a GNOME extension. An old version of it, installed by hand earlier, was found and ClipSD cannot update it. Click Replace: the old version will be turned off and set aside (its folder is kept), and the current one will be put in its place.",

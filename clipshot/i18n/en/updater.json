@@ -22,7 +22,7 @@
   "updater.error.checksum": "The downloaded file is damaged and was deleted. Your current version keeps working.",
   "updater.error.download": "Could not download the update. Your current version keeps working. Try again later.",
   "updater.error.expired": "The update information has an invalid date: it is out of date or dated in the future. Check the date and time on this computer.",
-  "updater.error.failed": "The update to version {version} did not finish. Your current version keeps working. You can try again from the tray menu: “Check for updates”.",
+  "updater.error.failed": "The update to version {version} did not finish. Your current version keeps working. You can try again from the menu of the icon near the clock: “Check for updates”.",
   "updater.error.install": "Could not start the installation. Your current version keeps working.",
   "updater.error.no_package": "Version {version} has no installation file for this system.",
   "updater.error.no_space": "Not enough disk space for the update: {need} MB needed.",

@@ -45,7 +45,7 @@
   "app.tray_tip": "ClipSD: capturar uma área ({hotkey})",
   "app.ext_installed_title": "Extensão ClipSD instalada",
   "app.ext_updated_title": "Extensão ClipSD atualizada",
-  "app.ext_relogin_text": "Para o ClipSD ver todas as janelas, saia da sessão uma vez e entre de novo: é assim que o GNOME carrega a extensão. Antes, salve seu trabalho nos programas abertos.",
+  "app.ext_relogin_text": "Para a extensão funcionar, saia da sessão uma vez e entre de novo: é assim que o GNOME carrega a extensão. Antes, salve seu trabalho nos programas abertos.",
   "app.ext_logout": "Sair da sessão…",
   "app.ext_old_title": "Extensão antiga do ClipSD encontrada",
   "app.ext_old_text": "A lista de janelas funciona por meio de uma extensão do GNOME. Foi encontrada uma versão antiga, instalada manualmente antes, e o ClipSD não consegue atualizá-la. Clique em «Substituir»: a versão antiga será desativada e posta de lado (a pasta dela é mantida), e a atual ficará no lugar.",

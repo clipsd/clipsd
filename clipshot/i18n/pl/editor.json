@@ -235,5 +235,6 @@
   "editor.zoom_in_tip": "Powiększ (Ctrl+plus, Ctrl+kółko w górę)",
   "editor.zoom_out_tip": "Pomniejsz (Ctrl+minus, Ctrl+kółko w dół)",
   "editor.zoom_reset_tip": "Przywróć skalę 100% (Ctrl+0)",
-  "editor.autosave_failed": "Plik zrzutu nie został zaktualizowany: brak miejsca na dysku lub folder jest niedostępny. Zapisz zrzut w innym miejscu."
+  "editor.autosave_failed": "Plik zrzutu nie został zaktualizowany: brak miejsca na dysku lub folder jest niedostępny. Zapisz zrzut w innym miejscu.",
+  "editor.autosave_apart": "Inny program zmienił plik zrzutu, dlatego pozostał on bez zmian. Twoja wersja jest zapisana obok: {path}"
 }

@@ -32,7 +32,6 @@
   "selector.sub_retake_empty": "lub zaznacz na pustym",
   "selector.sub_save_file": "do pliku",
   "selector.sub_translate": "ta ramka",
-  "selector.sub_translate_pick": "obrysuj inne miejsce",
   "selector.title_full": "Zrzut całego ekranu",
   "selector.title_monitor": "Zrzut monitora {n}",
   "selector.tr_blocked": "Najpierw zakończ tłumaczenie: Esc",
@@ -61,6 +60,8 @@
   "selector.win_do_update": "Aktualizuj",
   "selector.win_do_install": "Zainstaluj",
   "selector.win_relogin": "Rozszerzenie zaktualizowane: wyloguj się i zaloguj ponownie, aby widzieć wszystkie okna",
+  "selector.win_fast_update": "Zaktualizuj rozszerzenie ClipSD dla GNOME: zrzuty ekranu będą szybsze",
+  "selector.win_fast_relogin": "Rozszerzenie zaktualizowane: wyloguj się i zaloguj ponownie, zrzuty będą szybsze",
   "selector.win_closed": "Nie udało się zrobić zrzutu całego okna: na zrzucie będzie to, co było widać na ekranie",
   "selector.win_min_failed": "To okno jest zminimalizowane",
   "selector.win_min_failed_sub": "Przywróć je i zrób zrzut ponownie",
@@ -73,5 +74,8 @@
   "selector.saved_already": "Już zapisano: {name}",
   "selector.save_failed": "Nie udało się zapisać zrzutu",
   "selector.form_tip_off": "Kształt zrzutu ({hotkey}): kliknięcie włącza „{name}”, strzałka: wszystkie kształty",
-  "selector.form_tip_on": "Kształt zrzutu: {name} ({hotkey}) · kliknięcie: prostokąt, strzałka: wszystkie kształty"
+  "selector.form_tip_on": "Kształt zrzutu: {name} ({hotkey}) · kliknięcie: prostokąt, strzałka: wszystkie kształty",
+  "selector.btn_translate_tile": "Przetłumacz",
+  "selector.short_form": "Kształt",
+  "selector.tip_translate_arrow": "strzałka: inne miejsce"
 }

@@ -135,6 +135,26 @@ check(grab.private_dir() == priv, "личная XDG_RUNTIME_DIR использу
 a.shutdown()
 check(os.path.isdir(priv), "личная XDG_RUNTIME_DIR при выходе не удаляется")
 
+# снимок, который дополнение GNOME дописало уже после выхода программы
+if uborka is not None:
+    left = make_file(os.path.join(priv, "clipshot-4242-7-0a1b2c3d.png"))
+    now_shot = make_file(os.path.join(priv, "clipshot-4242-8-0a1b2c3e.png"), old=False)
+    here_shot = make_file(os.path.join(priv, f"clipshot-{os.getpid()}-8-0a1b2c4e.png"), old=False)
+    os.utime(here_shot, (time.time() - 60,) * 2)
+    fallen = make_file(os.path.join(priv, "clipshot-99999999-8-0a1b2c4f.png"), old=False)     # такого процесса нет
+    os.utime(fallen, (time.time() - 60,) * 2)
+    alien = [make_file(os.path.join(priv, n)) for n in ("clipshot-notes.png", "clipshot-1-2-0a1b2c3d.png.txt", "other.png")]
+    link = os.path.join(priv, "clipshot-4242-9-0a1b2c3f.png")
+    os.symlink(alien[2], link)
+    uborka.run(updater_busy=False)
+    check(not os.path.exists(left), "забытый снимок дополнения GNOME в XDG_RUNTIME_DIR убран")
+    check(os.path.exists(now_shot), "только что записанный снимок не тронут")
+    check(os.path.exists(here_shot) and not os.path.exists(fallen), "минутной давности: у упавшей программы убран, у живой не тронут")
+    check(all(map(os.path.exists, alien)) and os.path.islink(link), "чужие файлы и ссылка с похожим именем не тронуты")
+    keep_dir = os.environ.pop("XDG_RUNTIME_DIR")
+    check(uborka.stale_shots() == [], "нет XDG_RUNTIME_DIR (Windows): искать негде")
+    os.environ["XDG_RUNTIME_DIR"] = keep_dir
+
 # --- 4. Windows: launcher.log ----------------------------------------------------------------------------------------
 os.environ["LOCALAPPDATA"] = os.path.join(base, "LocalAppData")
 data = os.path.join(os.environ["LOCALAPPDATA"], "ClipSD")   # %LOCALAPPDATA%\ClipSD, как у запускателя
