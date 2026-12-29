@@ -123,5 +123,9 @@
   "settings.update_check": "Güncellemeleri otomatik olarak denetle",
   "settings.update_check_tip": "ClipSD 6 saatte bir clipsd.github.io sayfasına yeni sürüm olup olmadığını sorar ve yüklemeyi önerir.",
   "settings.version_line": "ClipSD sürümü {version}",
-  "settings.hotkey_hint_latin": "Kendi kısayolunuzu adım adım oluşturun: Ctrl, Shift, Alt ve Win tuşlarından gerekenleri işaretleyin (birden fazla olabilir, örneğin Ctrl+Alt+W üç tuştur) ve listeden bir tuş seçin: harfler, rakamlar, F1-F24, Home, End, Page Up/Down, semboller. Ya da “Algıla…” düğmesine basıp kombinasyondaki tüm tuşlara aynı anda basın."
+  "settings.hotkey_hint_latin": "Kendi kısayolunuzu adım adım oluşturun: Ctrl, Shift, Alt ve Win tuşlarından gerekenleri işaretleyin (birden fazla olabilir, örneğin Ctrl+Alt+W üç tuştur) ve listeden bir tuş seçin: harfler, rakamlar, F1-F24, Home, End, Page Up/Down, semboller. Ya da “Algıla…” düğmesine basıp kombinasyondaki tüm tuşlara aynı anda basın.",
+  "settings.store_updates": "Güncellemeler Microsoft Store üzerinden gelir; ClipSD bunları kendisi indirmez. “Güncellemeleri denetle” düğmesi ClipSD'nin Microsoft Store sayfasını açar.",
+  "settings.autostart_store_open": "Windows başlangıç uygulamalarını aç",
+  "settings.autostart_store_user": "ClipSD'nin Windows ile başlaması Windows ayarlarında kapatılmış. Yalnızca orada açılabilir: “Ayarlar → Uygulamalar → Başlangıç”.",
+  "settings.autostart_store_policy": "ClipSD'nin Windows ile başlamasını bu bilgisayarın yöneticisi yönetir."
 }

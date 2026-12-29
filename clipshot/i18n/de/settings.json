@@ -123,5 +123,9 @@
   "settings.update_check": "Automatisch nach Updates suchen",
   "settings.update_check_tip": "Alle 6 Stunden prüft ClipSD auf clipsd.github.io, ob eine neue Version verfügbar ist, und bietet deren Installation an.",
   "settings.version_line": "ClipSD-Version {version}",
-  "settings.hotkey_hint_latin": "Eigene Tastenkombination Schritt für Schritt: Schalten Sie die benötigten Tasten Strg, Shift, Alt, Win ein (auch mehrere, Strg+Alt+W besteht zum Beispiel aus drei Tasten) und wählen Sie eine Taste aus der Liste: Buchstaben, Ziffern, F1–F24, Home, End, Page Up/Down, Zeichen. Oder klicken Sie auf „Erfassen…“ und drücken Sie die ganze Tastenkombination."
+  "settings.hotkey_hint_latin": "Eigene Tastenkombination Schritt für Schritt: Schalten Sie die benötigten Tasten Strg, Shift, Alt, Win ein (auch mehrere, Strg+Alt+W besteht zum Beispiel aus drei Tasten) und wählen Sie eine Taste aus der Liste: Buchstaben, Ziffern, F1–F24, Home, End, Page Up/Down, Zeichen. Oder klicken Sie auf „Erfassen…“ und drücken Sie die ganze Tastenkombination.",
+  "settings.store_updates": "Updates kommen über den Microsoft Store, ClipSD lädt sie nicht selbst herunter. „Nach Updates suchen“ öffnet die ClipSD-Seite im Microsoft Store.",
+  "settings.autostart_store_open": "Windows-Autostart öffnen",
+  "settings.autostart_store_user": "Der Autostart von ClipSD ist in den Windows-Einstellungen ausgeschaltet. Einschalten lässt er sich nur dort: „Einstellungen → Apps → Autostart“.",
+  "settings.autostart_store_policy": "Den Autostart von ClipSD verwaltet der Administrator dieses Computers."
 }

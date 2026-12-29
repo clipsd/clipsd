@@ -123,5 +123,9 @@
   "settings.update_check": "Rechercher automatiquement les mises à jour",
   "settings.update_check_tip": "Toutes les 6 heures, ClipSD demande à clipsd.github.io s’il existe une nouvelle version et propose de l’installer.",
   "settings.version_line": "Version de ClipSD {version}",
-  "settings.hotkey_hint_latin": "Composez votre raccourci étape par étape : activez les touches nécessaires parmi Ctrl, Shift, Alt et Win (plusieurs possibles, par exemple Ctrl+Alt+W fait trois touches) et choisissez une touche dans la liste : lettres, chiffres, F1–F24, Home, End, Page Up/Down, symboles. Ou appuyez sur « Saisir… » et appuyez simultanément sur toutes les touches de la combinaison."
+  "settings.hotkey_hint_latin": "Composez votre raccourci étape par étape : activez les touches nécessaires parmi Ctrl, Shift, Alt et Win (plusieurs possibles, par exemple Ctrl+Alt+W fait trois touches) et choisissez une touche dans la liste : lettres, chiffres, F1–F24, Home, End, Page Up/Down, symboles. Ou appuyez sur « Saisir… » et appuyez simultanément sur toutes les touches de la combinaison.",
+  "settings.store_updates": "Les mises à jour arrivent par le Microsoft Store : ClipSD ne les télécharge pas lui-même. « Rechercher des mises à jour » ouvre la page de ClipSD dans le Microsoft Store.",
+  "settings.autostart_store_open": "Ouvrir les applications de démarrage de Windows",
+  "settings.autostart_store_user": "Le lancement de ClipSD au démarrage est désactivé dans les paramètres de Windows. Il ne peut être réactivé que là : « Paramètres → Applications → Démarrage ».",
+  "settings.autostart_store_policy": "Le lancement de ClipSD au démarrage est géré par l’administrateur de cet ordinateur."
 }

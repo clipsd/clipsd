@@ -123,5 +123,9 @@
   "settings.update_check": "Controlla automaticamente gli aggiornamenti",
   "settings.update_check_tip": "Ogni 6 ore ClipSD chiede a clipsd.github.io se c'è una nuova versione e propone di installarla.",
   "settings.version_line": "Versione di ClipSD {version}",
-  "settings.hotkey_hint_latin": "Componi la tua scorciatoia passo per passo: attiva i tasti che ti servono tra Ctrl, Shift, Alt e Win (anche più di uno, ad esempio Ctrl+Alt+W sono tre tasti) e scegli un tasto dall'elenco: lettere, cifre, F1-F24, Home, End, Page Up/Down, simboli. Oppure fai clic su «Registra…» e premi contemporaneamente tutti i tasti della combinazione."
+  "settings.hotkey_hint_latin": "Componi la tua scorciatoia passo per passo: attiva i tasti che ti servono tra Ctrl, Shift, Alt e Win (anche più di uno, ad esempio Ctrl+Alt+W sono tre tasti) e scegli un tasto dall'elenco: lettere, cifre, F1-F24, Home, End, Page Up/Down, simboli. Oppure fai clic su «Registra…» e premi contemporaneamente tutti i tasti della combinazione.",
+  "settings.store_updates": "Gli aggiornamenti arrivano tramite Microsoft Store: ClipSD non li scarica da solo. «Controlla aggiornamenti» apre la pagina di ClipSD in Microsoft Store.",
+  "settings.autostart_store_open": "Apri le app di avvio di Windows",
+  "settings.autostart_store_user": "L'avvio automatico di ClipSD è disattivato nelle impostazioni di Windows. Si può riattivare solo lì: «Impostazioni → App → Avvio».",
+  "settings.autostart_store_policy": "L'avvio automatico di ClipSD è gestito dall'amministratore di questo computer."
 }
